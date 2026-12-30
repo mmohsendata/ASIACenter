@@ -61,6 +61,7 @@ const ROLE_MODULES = [
   { key: "users", permission: "users.manage", label: "المستخدمون والأدوار" }
 ];
 const TAB_PERMISSIONS = {
+  dashboard: "data.view",
   daily: "data.view",
   courses: ["courses.view", "students.view", "attendance.view", "payments.view"],
   allocation: "allocations.view",
@@ -511,6 +512,7 @@ function switchTab(tabId) {
       : currentPermissions.has(requiredPermission);
     if (!hasTabPermission) return;
   }
+
   if (tabId === 'access-denied' && currentPermissions.has('data.view')) return;
   document.querySelectorAll('section').forEach(s => s.style.display = 'none');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -519,13 +521,14 @@ function switchTab(tabId) {
   const activeSec = document.getElementById('tab-' + tabId);
   if (activeSec) activeSec.style.display = 'block';
 
-  const tabs = ['daily', 'courses', 'allocation', 'students', 'professors', 'workspace', 'expenses', 'closing', 'admin', 'paymentHistory'];
+  const tabs = ['dashboard', 'daily', 'courses', 'allocation', 'students', 'professors', 'workspace', 'expenses', 'closing', 'admin', 'paymentHistory'];
   const idx = tabs.indexOf(tabId);
   if (idx !== -1) {
     if (document.querySelectorAll('.nav-item')[idx]) document.querySelectorAll('.nav-item')[idx].classList.add('active');
     if (document.querySelectorAll('.bottom-bar-item')[idx]) document.querySelectorAll('.bottom-bar-item')[idx].classList.add('active');
   }
 
+  if (tabId === 'dashboard') renderDashboard();
   if (tabId === 'daily') loadDailyReport();
   if (tabId === 'courses') renderCoursesTable();
   if (tabId === 'allocation') renderAllocationPage();
@@ -547,6 +550,567 @@ function switchTab(tabId) {
   }
   if (tabId === 'admin') loadAdminPage();
   if (tabId === 'paymentHistory') renderPaymentHistory();
+}
+
+function dashboardSubtab(subpage) {
+  document.querySelectorAll('.dashboard-subnav-item').forEach(item =>
+    item.classList.toggle('active', item.dataset.dashboardSubpage === subpage));
+  document.querySelectorAll('.dashboard-subpage').forEach(page =>
+    page.style.display = page.id === `dashboard-page-${subpage}` ? 'block' : 'none');
+  renderDashboard();
+}
+
+function dashboardDateInRange(value, from, to) {
+  if (!value) return false;
+  return (!from || value >= from) && (!to || value <= to);
+}
+
+function dashboardEnrollmentStatus(student, course) {
+  const fee = Number(student.fee ?? course.fee ?? 0);
+  const paid = Number(student.paid || 0);
+  if (paid >= fee && fee > 0) return 'paid';
+  if (paid > 0) return 'partial';
+  return 'unpaid';
+}
+
+function setDashboardThisMonth() {
+  const now = new Date();
+  const from = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+  const to = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, '0')}`;
+  document.getElementById('dashboard-from').value = from;
+  document.getElementById('dashboard-to').value = to;
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const fromInput = document.getElementById('dashboard-from');
+  const toInput = document.getElementById('dashboard-to');
+  if (!fromInput.value && !toInput.value) setDashboardThisMonth();
+  const from = fromInput.value;
+  const to = toInput.value;
+  const status = document.getElementById('dashboard-status').value || 'all';
+  const inRange = value => dashboardDateInRange(value, from, to);
+  const courses = db.courses || [];
+  const enrollments = [];
+  courses.forEach(course => {
+    (course.students || []).forEach(student => {
+      const enrollmentStatus = dashboardEnrollmentStatus(student, course);
+      if (status !== 'all' && status !== enrollmentStatus) return;
+      if (status === 'all' || status === enrollmentStatus) {
+        enrollments.push({ course, student, status: enrollmentStatus });
+      }
+    });
+  });
+
+  let attendanceCount = 0;
+  let sessionIncome = 0;
+  let cashSession = 0;
+  let transferSession = 0;
+  courses.forEach(course => {
+    (course.students || []).forEach(student => {
+      (student.sessions || []).forEach(session => {
+        const date = session.date || '';
+        if (!inRange(date)) return;
+        const enrollmentStatus = dashboardEnrollmentStatus(student, course);
+        if (status !== 'all' && status !== enrollmentStatus) return;
+        if (session.present) attendanceCount += 1;
+        if (session.paid50) {
+          sessionIncome += 50;
+          if (session.paid50Method === 'transfer') transferSession += 50;
+          else cashSession += 50;
+        }
+      });
+    });
+  });
+
+  const statusStudentKeys = new Set(enrollments.map(item =>
+    `${item.course.name || ''}___${item.student.name || ''}`
+  ));
+  const enrollmentStatusFor = (courseName, studentName) =>
+    statusStudentKeys.has(`${courseName || ''}___${studentName || ''}`);
+  let courseGross = 0;
+  let instructorShare = 0;
+  let cashCourse = 0;
+  let transferCourse = 0;
+  const courseGrossByCourse = new Map();
+  if (from || to) {
+    (db.dailyPayments || []).forEach(payment => {
+      if (!inRange(payment.date || '')) return;
+      if (status !== 'all' && !enrollmentStatusFor(payment.courseName, payment.studentName)) return;
+      const amount = Number(payment.amount || 0);
+      const course = courses.find(item => item.name === payment.courseName);
+      const rate = payment.instructorPercentage !== undefined
+        ? Number(payment.instructorPercentage)
+        : course ? getCourseInstructorPercentage(course) : 0;
+      if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+        throw new Error('توجد دفعة كورس بمبلغ أو نسبة معيد غير صالحة. صحح البيانات قبل عرض التحليلات.');
+      }
+      courseGross += amount;
+      instructorShare += amount * rate / 100;
+      if (payment.paymentMethod === 'transfer') transferCourse += amount;
+      else cashCourse += amount;
+      courseGrossByCourse.set(payment.courseName || 'بدون اسم',
+        (courseGrossByCourse.get(payment.courseName || 'بدون اسم') || 0) + amount);
+    });
+  } else {
+    enrollments.forEach(item => {
+      const amount = Number(item.student.paid || 0);
+      const rate = getCourseInstructorPercentage(item.course);
+      courseGross += amount;
+      instructorShare += amount * rate / 100;
+      courseGrossByCourse.set(item.course.name || 'بدون اسم',
+        (courseGrossByCourse.get(item.course.name || 'بدون اسم') || 0) + amount);
+    });
+  }
+  const coursePayments = courseGross;
+  const courseCenterIncome = courseGross - instructorShare;
+
+  const workspaceIncome = (db.workspace || []).reduce((sum, entry) =>
+    inRange(entry.date || '') ? sum + Number(entry.total || 0) : sum, 0);
+  const workspaceCount = (db.workspace || []).filter(entry => inRange(entry.date || '')).length;
+  const expenses = (db.expenses || []).reduce((sum, entry) =>
+    inRange(entry.date || '') ? sum + Number(entry.amount || 0) : sum, 0);
+  const totalCenterIncome = courseCenterIncome + sessionIncome + workspaceIncome;
+  const net = totalCenterIncome - expenses;
+  const netMargin = totalCenterIncome > 0 ? net / totalCenterIncome * 100 : 0;
+  const expenseRatio = totalCenterIncome > 0 ? expenses / totalCenterIncome * 100 : 0;
+  const instructorShareRatio = courseGross > 0 ? instructorShare / courseGross * 100 : 0;
+  let targetPaid = 0;
+  let actualPaid = 0;
+  let outstanding = 0;
+  enrollments.forEach(item => {
+    const fee = Number(item.student.fee ?? item.course.fee ?? 0);
+    const paid = Number(item.student.paid || 0);
+    targetPaid += fee;
+    actualPaid += paid;
+    outstanding += Math.max(0, fee - paid);
+  });
+  const collectionEfficiency = targetPaid > 0 ? actualPaid / targetPaid * 100 : 0;
+  const expenseCategories = new Map();
+  (db.expenses || []).forEach(entry => {
+    if (!inRange(entry.date || '')) return;
+    const category = entry.type || 'غير مصنف';
+    expenseCategories.set(category, (expenseCategories.get(category) || 0) + Number(entry.amount || 0));
+  });
+  const financeMetrics = {
+    courseGross,
+    instructorShare,
+    courseCenterIncome,
+    sessionIncome,
+    workspaceIncome,
+    totalCenterIncome,
+    expenses,
+    net,
+    netMargin,
+    expenseRatio,
+    instructorShareRatio,
+    collectionEfficiency,
+    outstanding,
+    cashCourse,
+    transferCourse,
+    cashSession,
+    transferSession,
+    courseGrossByCourse,
+    expenseCategories
+  };
+
+  document.getElementById('dashboard-courses').textContent = courses.length.toLocaleString();
+  document.getElementById('dashboard-enrollments').textContent = enrollments.length.toLocaleString();
+  document.getElementById('dashboard-attendance').textContent = attendanceCount.toLocaleString();
+  document.getElementById('dashboard-course-payments').textContent = `${coursePayments.toLocaleString()} ج.م`;
+  document.getElementById('dashboard-session-income').textContent = `${sessionIncome.toLocaleString()} ج.م`;
+  document.getElementById('dashboard-workspace-income').textContent = `${workspaceIncome.toLocaleString()} ج.م`;
+  document.getElementById('dashboard-expenses').textContent = `${expenses.toLocaleString()} ج.م`;
+  document.getElementById('dashboard-net').textContent = `${net.toLocaleString()} ج.م`;
+  document.getElementById('dashboard-net').style.color = net >= 0 ? '#16a34a' : '#dc2626';
+  document.getElementById('finance-course-payments').textContent = `${coursePayments.toLocaleString()} ج.م`;
+  document.getElementById('finance-instructor-share').textContent = `${instructorShare.toLocaleString()} ج.م`;
+  document.getElementById('finance-course-center-income').textContent = `${courseCenterIncome.toLocaleString()} ج.م`;
+  document.getElementById('finance-session-income').textContent = `${sessionIncome.toLocaleString()} ج.م`;
+  document.getElementById('finance-workspace-income').textContent = `${workspaceIncome.toLocaleString()} ج.م`;
+  document.getElementById('finance-expenses').textContent = `${expenses.toLocaleString()} ج.م`;
+  document.getElementById('finance-total-center-income').textContent = `${totalCenterIncome.toLocaleString()} ج.م`;
+  document.getElementById('finance-net').textContent = `${net.toLocaleString()} ج.م`;
+  document.getElementById('finance-net').style.color = net >= 0 ? '#16a34a' : '#dc2626';
+  document.getElementById('finance-net-margin').textContent = `${netMargin.toFixed(1)}%`;
+  document.getElementById('finance-expense-ratio').textContent = `${expenseRatio.toFixed(1)}%`;
+  document.getElementById('finance-collection-efficiency').textContent = `${collectionEfficiency.toFixed(1)}%`;
+  document.getElementById('finance-outstanding').textContent = `${outstanding.toLocaleString()} ج.م`;
+  document.getElementById('operations-courses').textContent = courses.length.toLocaleString();
+  document.getElementById('operations-enrollments').textContent = enrollments.length.toLocaleString();
+  document.getElementById('operations-attendance').textContent = attendanceCount.toLocaleString();
+  document.getElementById('operations-workspace').textContent = workspaceCount.toLocaleString();
+  const statusCounts = { paid: 0, partial: 0, unpaid: 0 };
+  courses.forEach(course => (course.students || []).forEach(student =>
+    statusCounts[dashboardEnrollmentStatus(student, course)] += 1
+  ));
+  document.getElementById('students-total').textContent = (statusCounts.paid + statusCounts.partial + statusCounts.unpaid).toLocaleString();
+  document.getElementById('students-paid').textContent = statusCounts.paid.toLocaleString();
+  document.getElementById('students-partial').textContent = statusCounts.partial.toLocaleString();
+  document.getElementById('students-unpaid').textContent = statusCounts.unpaid.toLocaleString();
+
+  const rows = [
+    ['المواد والكورسات', courses.length, '', 'إجمالي المواد المسجلة في النظام'],
+    ['تسجيلات الطلاب', enrollments.length, '', status === 'all' ? 'كل حالات السداد' : `حالة السداد: ${status}`],
+    ['الحضور', attendanceCount, '', 'سجلات حضور بتاريخ ضمن الفترة'],
+    ['دفعات الكورسات (إجمالي)', '', coursePayments, from || to ? 'دفعات مسجلة بتاريخ ضمن الفترة' : 'إجمالي المدفوع من ملفات الطلاب'],
+    ['حصة المعيدين', '', instructorShare, 'نسبة المعيد المطبقة على تحصيلات الكورسات'],
+    ['حصة المركز من الكورسات', '', courseCenterIncome, 'إجمالي تحصيل الكورسات - حصة المعيدين'],
+    ['دخل حصص الطلاب', '', sessionIncome, 'مدفوعات الحصص 50 ج.م بتاريخ ضمن الفترة'],
+    ['دخل الورك سبيس', '', workspaceIncome, 'سجلات الورك سبيس بتاريخ ضمن الفترة'],
+    ['المصروفات', '', expenses, 'مصروفات بتاريخ ضمن الفترة'],
+    ['صافي النتيجة', '', net, 'حصة المركز من الكورسات + حصص الطلاب + الورك سبيس - المصروفات']
+  ];
+  document.getElementById('dashboard-details').innerHTML = rows.map(row =>
+    `<tr><td style="font-weight:700;">${escapeHtml(row[0])}</td><td>${row[1] !== '' ? Number(row[1]).toLocaleString() : '-'}</td><td style="font-weight:800;color:${row[2] < 0 ? '#dc2626' : '#16a34a'};">${row[2] !== '' ? `${Number(row[2]).toLocaleString()} ج.م` : '-'}</td><td>${escapeHtml(row[3])}</td></tr>`
+  ).join('');
+  document.getElementById('finance-insights').innerHTML = [
+    ['إجمالي تحصيل الكورسات', courseGross, 'المبالغ المسددة للكورسات قبل خصم حصة المعيدين'],
+    ['حصة المعيدين', instructorShare, 'المبلغ المستحق للمعيدين حسب النسبة المطبقة'],
+    ['حصة المركز من الكورسات', courseCenterIncome, 'تحصيل الكورسات بعد خصم حصة المعيدين'],
+    ['دخل حصص الطلاب', sessionIncome, 'رسوم الحصص 50 ج.م للسجلات المؤرخة'],
+    ['دخل الورك سبيس', workspaceIncome, 'إجمالي سجلات الورك سبيس بالفترة'],
+    ['إجمالي دخل المركز', totalCenterIncome, 'حصة المركز من الكورسات + حصص الطلاب + الورك سبيس'],
+    ['المصروفات', expenses, 'مصروفات الفترة المحددة'],
+    ['صافي الربح / الخسارة', net, 'إجمالي دخل المركز - المصروفات'],
+    ['هامش صافي الربح', `${netMargin.toFixed(1)}%`, 'صافي الربح كنسبة من إجمالي دخل المركز'],
+    ['نسبة المصروفات للدخل', `${expenseRatio.toFixed(1)}%`, 'المصروفات كنسبة من إجمالي دخل المركز'],
+    ['كفاءة تحصيل الكورسات', `${collectionEfficiency.toFixed(1)}%`, 'المحصل من الطلاب كنسبة من إجمالي المستحقات'],
+    ['المتبقي على الطلاب', outstanding, 'إجمالي المستحقات غير المسددة للتسجيلات المطابقة'],
+    ['نسبة حصة المعيدين', `${instructorShareRatio.toFixed(1)}%`, 'حصة المعيدين كنسبة من إجمالي تحصيل الكورسات']
+  ].map(row =>
+    `<tr><td style="font-weight:700;">${escapeHtml(row[0])}</td><td style="font-weight:800;color:${typeof row[1] === 'number' && row[1] < 0 ? '#dc2626' : '#16a34a'};">${typeof row[1] === 'number' ? `${row[1].toLocaleString()} ج.م` : escapeHtml(row[1])}</td><td>${escapeHtml(row[2])}</td></tr>`
+  ).join('');
+  drawDashboardCharts(courses, enrollments, status, from, to, coursePayments, sessionIncome, workspaceIncome, expenses, financeMetrics);
+}
+
+function dashboardCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  const context = canvas.getContext('2d');
+  context.setTransform(dpr, 0, 0, dpr, 0, 0);
+  context.clearRect(0, 0, rect.width, rect.height);
+  return { context, width: rect.width, height: rect.height };
+}
+
+function drawDashboardDoughnut(canvas, values, colors) {
+  const setup = dashboardCanvas(canvas);
+  if (!setup) return;
+  const { context, width, height } = setup;
+  const total = values.reduce((sum, value) => sum + value, 0);
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const radius = Math.min(width, height) * .34;
+  let start = -Math.PI / 2;
+  values.forEach((value, index) => {
+    const angle = total ? (value / total) * Math.PI * 2 : 0;
+    context.beginPath();
+    context.moveTo(centerX, centerY);
+    context.arc(centerX, centerY, radius, start, start + angle);
+    context.closePath();
+    context.fillStyle = colors[index];
+    context.fill();
+    start += angle;
+  });
+  context.beginPath();
+  context.arc(centerX, centerY, radius * .58, 0, Math.PI * 2);
+  context.fillStyle = '#ffffff';
+  context.fill();
+  context.fillStyle = '#0f172a';
+  context.font = '800 22px Cairo';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(total.toLocaleString(), centerX, centerY - 5);
+  context.fillStyle = '#64748b';
+  context.font = '700 11px Cairo';
+  context.fillText('تسجيل', centerX, centerY + 16);
+}
+
+function drawDashboardBars(canvas, labels, values, colors) {
+  const setup = dashboardCanvas(canvas);
+  if (!setup) return;
+  const { context, width, height } = setup;
+  const padding = { top: 25, right: 18, bottom: 45, left: 18 };
+  const chartWidth = width - padding.left - padding.right;
+  const chartHeight = height - padding.top - padding.bottom;
+  const max = Math.max(...values, 1);
+  const slot = chartWidth / values.length;
+  const barWidth = Math.min(54, slot * .62);
+  context.font = '700 11px Cairo';
+  context.textAlign = 'center';
+  context.textBaseline = 'top';
+  values.forEach((value, index) => {
+    const barHeight = (value / max) * chartHeight;
+    const x = padding.left + slot * index + (slot - barWidth) / 2;
+    const y = padding.top + chartHeight - barHeight;
+    context.fillStyle = colors[index % colors.length];
+    context.beginPath();
+    context.roundRect(x, y, barWidth, barHeight, 7);
+    context.fill();
+    context.fillStyle = '#334155';
+    context.fillText(value.toLocaleString(), x + barWidth / 2, Math.max(5, y - 17));
+    context.fillStyle = '#64748b';
+    context.fillText(labels[index], x + barWidth / 2, padding.top + chartHeight + 12);
+  });
+}
+
+function drawDashboardHorizontalBars(canvas, labels, values, color) {
+  const setup = dashboardCanvas(canvas);
+  if (!setup) return;
+  const { context, width, height } = setup;
+  const padding = { top: 15, right: 55, bottom: 15, left: 115 };
+  const chartWidth = width - padding.left - padding.right;
+  const rowHeight = (height - padding.top - padding.bottom) / Math.max(values.length, 1);
+  const max = Math.max(...values, 1);
+  context.font = '700 11px Cairo';
+  context.textAlign = 'right';
+  context.textBaseline = 'middle';
+  values.forEach((value, index) => {
+    const y = padding.top + rowHeight * index + rowHeight / 2;
+    context.fillStyle = '#475569';
+    context.fillText(labels[index].length > 15 ? `${labels[index].slice(0, 15)}…` : labels[index], padding.left - 8, y);
+    context.fillStyle = '#e2e8f0';
+    context.beginPath();
+    context.roundRect(padding.left, y - 9, chartWidth, 18, 9);
+    context.fill();
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(padding.left, y - 9, (value / max) * chartWidth, 18, 9);
+    context.fill();
+    context.fillStyle = '#334155';
+    context.textAlign = 'left';
+    context.fillText(value.toLocaleString(), padding.left + chartWidth + 8, y);
+    context.textAlign = 'right';
+  });
+}
+
+function drawDashboardLine(canvas, labels, income, expenses, incomeLabel = 'الإيرادات', expenseLabel = 'المصروفات') {
+  const setup = dashboardCanvas(canvas);
+  if (!setup) return;
+  const { context, width, height } = setup;
+  const padding = { top: 25, right: 20, bottom: 42, left: 55 };
+  const chartWidth = width - padding.left - padding.right;
+  const chartHeight = height - padding.top - padding.bottom;
+  const max = Math.max(...income, ...expenses, 1);
+  const step = labels.length > 1 ? chartWidth / (labels.length - 1) : chartWidth;
+  const point = (value, index) => ({
+    x: padding.left + step * index,
+    y: padding.top + chartHeight - (value / max) * chartHeight
+  });
+  context.strokeStyle = '#e2e8f0';
+  context.lineWidth = 1;
+  for (let i = 0; i <= 4; i += 1) {
+    const y = padding.top + chartHeight * i / 4;
+    context.beginPath();
+    context.moveTo(padding.left, y);
+    context.lineTo(padding.left + chartWidth, y);
+    context.stroke();
+  }
+  const drawSeries = (values, color) => {
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.beginPath();
+    values.forEach((value, index) => {
+      const p = point(value, index);
+      if (index === 0) context.moveTo(p.x, p.y);
+      else context.lineTo(p.x, p.y);
+    });
+    context.stroke();
+    context.fillStyle = color;
+    values.forEach((value, index) => {
+      const p = point(value, index);
+      context.beginPath();
+      context.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      context.fill();
+    });
+  };
+  drawSeries(income, '#2563eb');
+  drawSeries(expenses, '#ef4444');
+  context.fillStyle = '#64748b';
+  context.font = '700 10px Cairo';
+  context.textAlign = 'center';
+  context.textBaseline = 'top';
+  labels.forEach((label, index) => {
+    if (labels.length > 12 && index % Math.ceil(labels.length / 8) !== 0 && index !== labels.length - 1) return;
+    context.fillText(label, padding.left + step * index, padding.top + chartHeight + 12);
+  });
+  context.fillStyle = '#2563eb';
+  context.fillRect(padding.left, 4, 12, 3);
+  context.fillStyle = '#475569';
+  context.fillText(incomeLabel, padding.left + 48, 0);
+  context.fillStyle = '#ef4444';
+  context.fillRect(padding.left + 90, 4, 12, 3);
+  context.fillStyle = '#475569';
+  context.fillText(expenseLabel, padding.left + 135, 0);
+}
+
+function drawDashboardCharts(courses, enrollments, status, from, to, coursePayments, sessionIncome, workspaceIncome, expenses, financeMetrics) {
+  const statusCounts = { paid: 0, partial: 0, unpaid: 0 };
+  courses.forEach(course => (course.students || []).forEach(student =>
+    statusCounts[dashboardEnrollmentStatus(student, course)] += 1
+  ));
+  drawDashboardDoughnut(document.getElementById('dashboard-status-chart'),
+    [statusCounts.paid, statusCounts.partial, statusCounts.unpaid], ['#10b981', '#f59e0b', '#ef4444']);
+  document.getElementById('dashboard-status-legend').innerHTML =
+    '<span><i style="background:#10b981"></i>مسدد بالكامل ' + statusCounts.paid + '</span>' +
+    '<span><i style="background:#f59e0b"></i>مسدد جزئياً ' + statusCounts.partial + '</span>' +
+    '<span><i style="background:#ef4444"></i>غير مسدد ' + statusCounts.unpaid + '</span>';
+  ['finance-status-chart', 'operations-status-chart', 'students-status-chart'].forEach(id =>
+    drawDashboardDoughnut(document.getElementById(id),
+      [statusCounts.paid, statusCounts.partial, statusCounts.unpaid], ['#10b981', '#f59e0b', '#ef4444']));
+  ['finance-status-legend', 'operations-status-legend', 'students-status-legend'].forEach(id =>
+    document.getElementById(id).innerHTML =
+      '<span><i style="background:#10b981"></i>مسدد بالكامل ' + statusCounts.paid + '</span>' +
+      '<span><i style="background:#f59e0b"></i>مسدد جزئياً ' + statusCounts.partial + '</span>' +
+      '<span><i style="background:#ef4444"></i>غير مسدد ' + statusCounts.unpaid + '</span>');
+  drawDashboardBars(document.getElementById('dashboard-income-chart'),
+    ['دفعات الكورسات', 'حصص الطلاب', 'ورك سبيس', 'مصروفات'],
+    [coursePayments, sessionIncome, workspaceIncome, expenses],
+    ['#2563eb', '#10b981', '#9333ea', '#ef4444']);
+  drawDashboardBars(document.getElementById('finance-income-chart'),
+    ['دفعات الكورسات', 'حصص الطلاب', 'ورك سبيس', 'مصروفات'],
+    [coursePayments, sessionIncome, workspaceIncome, expenses],
+    ['#2563eb', '#10b981', '#9333ea', '#ef4444']);
+  const expenseEntries = [...financeMetrics.expenseCategories.entries()].sort((a, b) => b[1] - a[1]);
+  const expenseColors = ['#ef4444', '#f59e0b', '#9333ea', '#2563eb', '#10b981', '#64748b'];
+  drawDashboardDoughnut(document.getElementById('finance-expense-chart'),
+    expenseEntries.map(item => item[1]), expenseColors);
+  document.getElementById('finance-expense-legend').innerHTML = expenseEntries.map((item, index) =>
+    `<span><i style="background:${expenseColors[index % expenseColors.length]}"></i>${escapeHtml(item[0])} ${item[1].toLocaleString()} ج.م</span>`
+  ).join('');
+  const cashTotal = financeMetrics.cashCourse + financeMetrics.cashSession;
+  const transferTotal = financeMetrics.transferCourse + financeMetrics.transferSession;
+  drawDashboardDoughnut(document.getElementById('finance-method-chart'),
+    [cashTotal, transferTotal], ['#10b981', '#2563eb']);
+  document.getElementById('finance-method-legend').innerHTML =
+    `<span><i style="background:#10b981"></i>نقداً ${cashTotal.toLocaleString()} ج.م</span>` +
+    `<span><i style="background:#2563eb"></i>تحويل ${transferTotal.toLocaleString()} ج.م</span>`;
+  const topCourseCollections = [...financeMetrics.courseGrossByCourse.entries()]
+    .sort((a, b) => b[1] - a[1]).slice(0, 5);
+  drawDashboardHorizontalBars(document.getElementById('finance-courses-chart'),
+    topCourseCollections.map(item => item[0]), topCourseCollections.map(item => item[1]), '#10b981');
+
+  const trend = buildDashboardTrend(from, to, status);
+  drawDashboardLine(document.getElementById('dashboard-trend-chart'), trend.labels, trend.income, trend.expenses);
+  drawDashboardLine(document.getElementById('finance-trend-chart'), trend.labels, trend.income, trend.expenses);
+
+  const courseCounts = courses.map(course => ({
+    name: course.name || 'بدون اسم',
+    count: (course.students || []).filter(student =>
+      status === 'all' || dashboardEnrollmentStatus(student, course) === status
+    ).length
+  })).sort((a, b) => b.count - a.count).slice(0, 5);
+  drawDashboardHorizontalBars(document.getElementById('dashboard-courses-chart'),
+    courseCounts.map(item => item.name), courseCounts.map(item => item.count), '#2563eb');
+  drawDashboardHorizontalBars(document.getElementById('operations-courses-chart'),
+    courseCounts.map(item => item.name), courseCounts.map(item => item.count), '#2563eb');
+  drawDashboardHorizontalBars(document.getElementById('students-courses-chart'),
+    courseCounts.map(item => item.name), courseCounts.map(item => item.count), '#2563eb');
+  const attendanceTrend = buildDashboardAttendanceTrend(from, to, status);
+  drawDashboardLine(document.getElementById('operations-attendance-chart'),
+    attendanceTrend.labels, attendanceTrend.attendance, attendanceTrend.paidSessions, 'الحضور', 'حصص مدفوعة');
+}
+
+function buildDashboardTrend(from, to, status) {
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  const diffDays = Math.floor((end - start) / 86400000);
+  const monthly = diffDays > 90;
+  const buckets = [];
+  const bucketMap = {};
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const key = monthly
+      ? `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+      : `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+    if (!bucketMap[key]) {
+      bucketMap[key] = { income: 0, expenses: 0 };
+      buckets.push(key);
+    }
+
+    cursor.setDate(cursor.getDate() + (monthly ? 1 : 1));
+  }
+  const bucketFor = date => {
+    const value = new Date(`${date}T00:00:00`);
+    return monthly
+      ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`
+      : `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+  };
+  const addIncome = (date, amount) => {
+    const key = bucketFor(date);
+    if (bucketMap[key]) bucketMap[key].income += amount;
+  };
+  const addExpense = (date, amount) => {
+    const key = bucketFor(date);
+    if (bucketMap[key]) bucketMap[key].expenses += amount;
+  };
+  const statusStudentKeys = new Set();
+  (db.courses || []).forEach(course => (course.students || []).forEach(student => {
+    if (status === 'all' || dashboardEnrollmentStatus(student, course) === status) {
+      statusStudentKeys.add(`${course.name || ''}___${student.name || ''}`);
+    }
+  }));
+  const statusMatches = (courseName, studentName) =>
+    status === 'all' || statusStudentKeys.has(`${courseName || ''}___${studentName || ''}`);
+  (db.dailyPayments || []).forEach(payment => {
+    if (statusMatches(payment.courseName, payment.studentName)) addIncome(payment.date || '', Number(payment.amount || 0));
+  });
+  (db.courses || []).forEach(course => (course.students || []).forEach(student => {
+    if (!statusMatches(course.name, student.name)) return;
+    (student.sessions || []).forEach(session => {
+      if (session.paid50) addIncome(session.date || '', 50);
+    });
+  }));
+  (db.workspace || []).forEach(entry => addIncome(entry.date || '', Number(entry.total || 0)));
+  (db.expenses || []).forEach(entry => addExpense(entry.date || '', Number(entry.amount || 0)));
+  return {
+    labels: buckets.map(key => monthly ? key : key.slice(5)),
+    income: buckets.map(key => bucketMap[key].income),
+    expenses: buckets.map(key => bucketMap[key].expenses)
+  };
+}
+
+function buildDashboardAttendanceTrend(from, to, status) {
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  const monthly = Math.floor((end - start) / 86400000) > 90;
+  const buckets = [];
+  const bucketMap = {};
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const key = monthly
+      ? `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+      : `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
+    if (!bucketMap[key]) {
+      bucketMap[key] = { attendance: 0, paidSessions: 0 };
+      buckets.push(key);
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  const bucketFor = date => {
+    const value = new Date(`${date}T00:00:00`);
+    return monthly
+      ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`
+      : `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+  };
+  (db.courses || []).forEach(course => (course.students || []).forEach(student => {
+    const enrollmentStatus = dashboardEnrollmentStatus(student, course);
+    if (status !== 'all' && status !== enrollmentStatus) return;
+    (student.sessions || []).forEach(session => {
+      const key = bucketFor(session.date || '');
+      if (!bucketMap[key]) return;
+      if (session.present) bucketMap[key].attendance += 1;
+      if (session.paid50) bucketMap[key].paidSessions += 1;
+    });
+  }));
+  return {
+    labels: buckets.map(key => monthly ? key : key.slice(5)),
+    attendance: buckets.map(key => bucketMap[key].attendance),
+    paidSessions: buckets.map(key => bucketMap[key].paidSessions)
+  };
 }
 
 // ================= COURSE ALLOCATION =================
