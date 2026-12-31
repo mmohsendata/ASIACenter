@@ -3,6 +3,7 @@
 // ================= ACCESS CONTROL =================
 const PERMISSION_LABELS = {
   "data.view": "عرض بيانات النظام",
+  "audit.view": "عرض سجل التغييرات",
   "courses.manage": "إدارة المواد والكورسات",
   "courses.view": "عرض المواد والكورسات",
   "courses.edit": "تعديل المواد والكورسات",
@@ -69,7 +70,9 @@ const TAB_PERMISSIONS = {
   expenses: "expenses.view",
   closing: "closing.view",
   admin: "users.view",
-  paymentHistory: "payments.view"
+  paymentHistory: "payments.view",
+  trash: "data.view",
+  audit: "audit.view"
 };
 
 const DATA_VIEW_REQUIRED_MODULES = new Set([

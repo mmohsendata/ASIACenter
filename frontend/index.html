@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=2">
-<link rel="stylesheet" href="/css/style.css?v=2">
+<link rel="stylesheet" href="/css/theme.css?v=3">
+<link rel="stylesheet" href="/css/style.css?v=3">
 </head>
 <body>
 <header>
@@ -57,6 +57,8 @@
   <div class="nav-item" data-page-permission="closing.view" onclick="switchTab('closing')"><i class="fa-solid fa-chart-pie"></i> الأرباح والإقفال</div>
   <div class="nav-item" data-permission="users.view" onclick="switchTab('admin')"><i class="fa-solid fa-user-shield"></i> إدارة المستخدمين</div>
   <div class="nav-item" data-page-permission="payments.view" onclick="switchTab('paymentHistory')"><i class="fa-solid fa-money-bill-transfer"></i> سجل المدفوعات</div>
+  <div class="nav-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i> المحذوفات</div>
+  <div class="nav-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i> سجل التغييرات</div>
 </div>
 
 <div class="container">
@@ -701,6 +703,62 @@
     </div>
   </section>
 
+  <!-- ================= TRASH (soft-deleted data) ================= -->
+  <section id="tab-trash" data-page-permission="data.view" style="display: none;">
+    <div class="box">
+      <div class="box-header">
+        <div>
+          <div class="box-title"><i class="fa-solid fa-trash-can-arrow-up" style="color: var(--accent);"></i> المحذوفات</div>
+          <p class="payment-history-hint">لا يُمسح أي شيء نهائيًا. كل ما تحذفه يظهر هنا ويمكنك استرجاعه بضغطة واحدة بنفس صلاحياتك.</p>
+        </div>
+        <span id="trash-count" class="badge badge-primary">0</span>
+      </div>
+      <div class="payment-history-filters">
+        <label>النوع<select id="trash-entity" onchange="renderTrash()"><option value="">كل الأنواع</option></select></label>
+        <label>الحالة<select id="trash-state" onchange="renderTrash()">
+          <option value="deleted">المحذوف حاليًا</option>
+          <option value="restored">تم استرجاعه</option>
+          <option value="">الكل</option>
+        </select></label>
+        <label class="payment-history-search">بحث<input type="search" id="trash-search" placeholder="اسم أو مادة أو مستخدم" oninput="renderTrash()"></label>
+      </div>
+      <div class="table-responsive">
+        <table id="trash-table">
+          <thead><tr><th>النوع</th><th>الاسم</th><th>التفاصيل</th><th>حذفه</th><th>وقت الحذف</th><th></th></tr></thead>
+          <tbody id="trash-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHANGE LOG ================= -->
+  <section id="tab-audit" data-permission="audit.view" style="display: none;">
+    <div class="box">
+      <div class="box-header">
+        <div>
+          <div class="box-title"><i class="fa-solid fa-clock-rotate-left" style="color: var(--primary-light);"></i> سجل التغييرات</div>
+          <p class="payment-history-hint">كل إضافة وتعديل وحذف واسترجاع وتسجيل دخول، مع اسم المستخدم والوقت والقيمة قبل وبعد. السجل للقراءة فقط ولا يمكن تعديله.</p>
+        </div>
+        <span id="audit-count" class="badge badge-primary">0</span>
+      </div>
+      <div class="payment-history-filters">
+        <label>من تاريخ<input type="date" id="audit-from" onchange="loadAudit(true)"></label>
+        <label>إلى تاريخ<input type="date" id="audit-to" onchange="loadAudit(true)"></label>
+        <label>المستخدم<select id="audit-user" onchange="loadAudit(true)"><option value="">الكل</option></select></label>
+        <label>النوع<select id="audit-entity" onchange="loadAudit(true)"><option value="">الكل</option></select></label>
+        <label>الإجراء<select id="audit-action" onchange="loadAudit(true)"><option value="">الكل</option></select></label>
+        <label class="payment-history-search">بحث<input type="search" id="audit-search" placeholder="اسم طالب أو مادة أو قيمة" oninput="loadAuditDebounced()"></label>
+      </div>
+      <div class="table-responsive">
+        <table id="audit-table">
+          <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>النوع</th><th>العنصر</th><th>التفاصيل</th></tr></thead>
+          <tbody id="audit-body"></tbody>
+        </table>
+      </div>
+      <div style="text-align:center; margin-top:1rem;"><button class="btn btn-outline" id="audit-more" onclick="loadAudit(false)" hidden>عرض المزيد</button></div>
+    </div>
+  </section>
+
   <section id="tab-access-denied" style="display: none;">
     <div class="box">
       <div class="box-title">لا توجد صلاحية لعرض بيانات النظام</div>
@@ -723,6 +781,8 @@
   <div class="bottom-bar-item" data-page-permission="closing.view" onclick="switchTab('closing')"><i class="fa-solid fa-chart-pie"></i> الإقفال</div>
   <div class="bottom-bar-item" data-permission="users.view" onclick="switchTab('admin')"><i class="fa-solid fa-user-shield"></i> المستخدمون</div>
   <div class="bottom-bar-item" data-page-permission="payments.view" onclick="switchTab('paymentHistory')"><i class="fa-solid fa-money-bill-transfer"></i> المدفوعات</div>
+  <div class="bottom-bar-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i> المحذوفات</div>
+  <div class="bottom-bar-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i> السجل</div>
 </div>
 
 <!-- ================= MODALS ================= -->
@@ -1134,27 +1194,29 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=2"></script>
-<script src="/js/modules/permissions.js?v=2"></script>
-<script src="/js/modules/utils.js?v=2"></script>
-<script src="/js/modules/data.js?v=2"></script>
-<script src="/js/modules/auth.js?v=2"></script>
-<script src="/js/modules/admin.js?v=2"></script>
-<script src="/js/modules/navigation.js?v=2"></script>
-<script src="/js/modules/charts.js?v=2"></script>
-<script src="/js/modules/dashboard.js?v=2"></script>
-<script src="/js/modules/allocation.js?v=2"></script>
-<script src="/js/modules/daily.js?v=2"></script>
-<script src="/js/modules/courses.js?v=2"></script>
-<script src="/js/modules/students.js?v=2"></script>
-<script src="/js/modules/payments.js?v=2"></script>
-<script src="/js/modules/professors.js?v=2"></script>
-<script src="/js/modules/workspace.js?v=2"></script>
-<script src="/js/modules/expenses.js?v=2"></script>
-<script src="/js/modules/closing.js?v=2"></script>
-<script src="/js/modules/backup.js?v=2"></script>
-<script src="/js/modules/print.js?v=2"></script>
-<script src="/js/modules/theme.js?v=2"></script>
-<script src="/js/modules/main.js?v=2"></script>
+<script src="/js/modules/state.js?v=3"></script>
+<script src="/js/modules/permissions.js?v=3"></script>
+<script src="/js/modules/utils.js?v=3"></script>
+<script src="/js/modules/data.js?v=3"></script>
+<script src="/js/modules/auth.js?v=3"></script>
+<script src="/js/modules/admin.js?v=3"></script>
+<script src="/js/modules/navigation.js?v=3"></script>
+<script src="/js/modules/charts.js?v=3"></script>
+<script src="/js/modules/dashboard.js?v=3"></script>
+<script src="/js/modules/allocation.js?v=3"></script>
+<script src="/js/modules/daily.js?v=3"></script>
+<script src="/js/modules/courses.js?v=3"></script>
+<script src="/js/modules/students.js?v=3"></script>
+<script src="/js/modules/payments.js?v=3"></script>
+<script src="/js/modules/professors.js?v=3"></script>
+<script src="/js/modules/workspace.js?v=3"></script>
+<script src="/js/modules/expenses.js?v=3"></script>
+<script src="/js/modules/closing.js?v=3"></script>
+<script src="/js/modules/backup.js?v=3"></script>
+<script src="/js/modules/print.js?v=3"></script>
+<script src="/js/modules/trash.js?v=3"></script>
+<script src="/js/modules/audit.js?v=3"></script>
+<script src="/js/modules/theme.js?v=3"></script>
+<script src="/js/modules/main.js?v=3"></script>
 </body>
 </html>

@@ -82,7 +82,7 @@ function deleteCourseWithLock(idx) {
       alert(`ليس لديك صلاحية ${PERMISSION_LABELS['payments.delete']}.`);
       return;
     }
-    const message = `هل أنت متأكد من حذف مادة "${course.name}"؟ سيتم حذف ${course.students.length} طالبًا وسجلات الحضور ورسوم الحصص المرتبطة بها. ستظل دفعات الكورس المسجلة في سجل الإيرادات.`;
+    const message = `هل أنت متأكد من حذف مادة "${course.name}"؟ سيتم حذف ${course.students.length} طالبًا وسجلات الحضور ورسوم الحصص المرتبطة بها. ستظل دفعات الكورس المسجلة في سجل الإيرادات.\nيمكنك استرجاع المادة لاحقًا من صفحة المحذوفات.`;
     if (!confirm(message)) return;
 
     db.courses.splice(idx, 1);
@@ -305,7 +305,7 @@ function deleteStudentFromCourseWithLock(sIdx) {
     if (student.sessions?.length && !hasPermission('attendance.delete')) return;
     if ((student.paid || student.sessions?.some(session => session.paid50)) &&
         !hasPermission('payments.delete')) return;
-    if (confirm('هل أنت متأكد تماماً من حذف هذا الطالب من المادة؟')) {
+    if (confirm('هل أنت متأكد تماماً من حذف هذا الطالب من المادة؟ (يمكن استرجاعه من صفحة المحذوفات)')) {
       db.courses[currentCourseIndex].students.splice(sIdx, 1);
       saveDB();
       renderCourseStudents(currentCourseIndex);

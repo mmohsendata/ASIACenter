@@ -128,7 +128,7 @@ async function saveAdminUser(event) {
 
 async function deleteAdminUser(username) {
   if (!hasPermission('users.delete')) return;
-  if (!confirm(`حذف المستخدم ${username}؟`)) return;
+  if (!confirm(`حذف المستخدم ${username}؟ (يمكن استرجاعه من صفحة المحذوفات)`)) return;
   const response = await fetch('/api/admin/users', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'delete', username })
@@ -179,7 +179,7 @@ async function saveAdminRole(event) {
 
 async function deleteAdminRole(id) {
   if (!hasPermission('users.delete')) return;
-  if (!confirm('حذف هذا الدور؟')) return;
+  if (!confirm('حذف هذا الدور؟ (يمكن استرجاعه من صفحة المحذوفات)')) return;
   const response = await fetch('/api/admin/roles', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action: 'delete', id })

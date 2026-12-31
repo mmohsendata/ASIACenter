@@ -181,7 +181,7 @@ function deleteAllocationRoom(index) {
     return;
   }
   requireAllocationPermission(() => {
-    if (!confirm(`حذف القاعة "${room}"؟`)) return;
+    if (!confirm(`حذف القاعة "${room}"؟ (يمكن استرجاعه من صفحة المحذوفات)`)) return;
     db.rooms.splice(index, 1);
     delete db.roomColors[room];
     if (selectedAllocationRooms !== null) selectedAllocationRooms.delete(room);
@@ -306,7 +306,7 @@ function deleteAllocation(index) {
   const slot = db.allocations[index];
   if (!slot) return;
   requireAllocationPermission(() => {
-    if (!confirm(`حذف تخصيص "${slot.courseName}" يوم ${ALLOCATION_DAYS[slot.day]}؟`)) return;
+    if (!confirm(`حذف تخصيص "${slot.courseName}" يوم ${ALLOCATION_DAYS[slot.day]}؟ (يمكن استرجاعه من صفحة المحذوفات)`)) return;
     db.allocations.splice(index, 1);
     saveDB();
     renderAllocationPage();

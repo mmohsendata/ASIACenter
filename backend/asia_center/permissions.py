@@ -1,6 +1,7 @@
 """Permission model: the catalogue, role resolution, and change-set analysis."""
 PERMISSIONS = {
     "data.view",
+    "audit.view",
     "courses.manage",
     "courses.read", "courses.edit", "courses.delete",
     "allocations.manage",
@@ -36,6 +37,8 @@ def role_permissions(store, user):
     role = next((item for item in store["roles"] if item["id"] == user["roleId"]), None)
     granted_permissions = set(role["permissions"]) if role else set()
     permissions = granted_permissions.copy()
+    if "users.view" in granted_permissions or "users.manage" in granted_permissions:
+        permissions.add("audit.view")  # the change log is an administrator-level view
     for module in ROLE_MODULES:
         legacy = f"{module}.manage"
         if legacy in permissions:
@@ -93,7 +96,7 @@ def data_change_permissions(old, new):
         for field in ("name", "professor", "fee", "instructorPercentage"):
             if previous.get(field) != current.get(field):
                 required.add("courses.manage")
-        course_known = {"name", "professor", "fee", "instructorPercentage", "students"}
+        course_known = {"id", "name", "professor", "fee", "instructorPercentage", "students"}
         if (set(previous) - course_known != set(current) - course_known or
                 any(previous.get(key) != current.get(key) for key in (set(previous) & set(current)) - course_known)):
             required.add("users.manage")
@@ -116,7 +119,7 @@ def data_change_permissions(old, new):
             for field in ("name", "phone", "fee"):
                 if old_student.get(field) != new_student.get(field):
                     required.add("students.manage")
-            student_known = {"name", "phone", "fee", "paid", "sessions"}
+            student_known = {"id", "name", "phone", "fee", "paid", "sessions"}
             if (set(old_student) - student_known != set(new_student) - student_known or
                     any(old_student.get(key) != new_student.get(key) for key in (set(old_student) & set(new_student)) - student_known)):
                 required.add("users.manage")

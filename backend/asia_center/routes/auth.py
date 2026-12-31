@@ -3,7 +3,7 @@ import re
 import secrets
 import threading
 
-from .. import config
+from .. import audit, config
 from ..permissions import ALL_PERMISSIONS
 from ..security import LOGIN_THROTTLE, SESSIONS, hash_password, verify_password
 from ..storage import DATA_LOCK, get_user_store, save_user_store
@@ -11,6 +11,14 @@ from ..web.http import HttpError, Response, router
 
 SETUP_LOCK = threading.Lock()
 USERNAME_RE = re.compile(r"[A-Za-z0-9_.-]{3,40}")
+
+
+def _log(username, action, request):
+    try:
+        audit.record(username, [{"action": action, "entity": "auth", "entityId": username, "label": username}],
+                     "auth", request.client_key())
+    except OSError:
+        pass  # never block sign-in because the log is briefly unwritable
 
 
 @router.get("/api/auth/session")
@@ -51,6 +59,7 @@ def setup(request):
             "active": True,
         }}
         save_user_store(store)
+    _log(username, "setup", request)
     return _start_session(request, username)
 
 
@@ -64,8 +73,10 @@ def login(request):
     user = get_user_store()["users"].get(username)
     if not user or not user["active"] or not verify_password(str(data.get("password") or ""), user["password"]):
         LOGIN_THROTTLE.record_failure(key)
+        _log(username or "?", "login_failed", request)
         raise HttpError(401, "Invalid username or password.")
     LOGIN_THROTTLE.reset(key)
+    _log(username, "login", request)
     return _start_session(request, username)
 
 
@@ -73,6 +84,8 @@ def login(request):
 def logout(request):
     request.json()
     sid = request.session_id
+    if request.identity:
+        _log(request.identity[1], "logout", request)
     if sid:
         SESSIONS.destroy(sid)
     return Response({"ok": True}, cookie=request.session_cookie("", 0))
@@ -93,4 +106,5 @@ def change_password(request):
         store = get_user_store()
         store["users"][identity[1]]["password"] = hash_password(new_password)
         save_user_store(store)
+    _log(identity[1], "password_change", request)
     return {"ok": True}

@@ -5,6 +5,7 @@ let db = { courses: [], allocations: [], rooms: [], roomColors: {}, workspace: [
 let currentPermissions = new Set();
 
 let authSetupRequired = false;
+let dataVersion = null; // server data version this page was loaded from (overwrite protection)
 
 let selectedAllocationRooms = null;
 

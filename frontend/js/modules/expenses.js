@@ -50,7 +50,7 @@ function renderExpensesTable() {
 
 function deleteExpenseWithLock(index) {
   requireDeletePermission('expenses.manage', () => {
-    if (!db.expenses[index] || !confirm('هل أنت متأكد من حذف هذا المصروف؟')) return;
+    if (!db.expenses[index] || !confirm('هل أنت متأكد من حذف هذا المصروف؟ (يمكن استرجاعه من صفحة المحذوفات)')) return;
     db.expenses.splice(index, 1);
     saveDB();
     renderExpensesTable();

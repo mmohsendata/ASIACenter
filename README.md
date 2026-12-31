@@ -32,6 +32,21 @@ Adding an endpoint = one function with `@router.get/post(path, permission=...)` 
 - `vendor/` — self-hosted Font Awesome and Cairo (no third-party CDN calls).
 - `diagnostics.html` — connectivity self-check for VPN/proxy problems.
 
+## Change tracking and soft delete
+Every write to business data goes through `changes.commit()`:
+version check -> copy removed records to `trash.json` -> append to `audit.jsonl` -> save `db.json`.
+- **Audit log** (`audit.jsonl`, append-only): computed server-side from old vs new data, so the browser
+  cannot skip it. Records who, when, what, and before/after values; also logins, failed logins,
+  password changes, user/role changes, backup export/restore/email.
+- **Soft delete**: nothing is ever purged. Removed courses, students, paid sessions, payments, expenses,
+  workspace rows, owners, closings, allocations and rooms are kept in `trash.json` and restored from the
+  *Trash* page (restore needs the same permission as editing that data). Users/roles are flagged
+  `deleted` in `users.json`. A full-system restore first saves `backups/pre_restore_<time>.json`.
+- **Overwrite protection**: `/api/data` returns `X-Data-Version`; saves send `If-Match`. A stale save gets
+  409 `conflict` instead of silently overwriting someone else's work.
+- Records get stable `id`s (assigned once, on first load of legacy data) so a rename is an update, not a delete.
+- Permission `audit.view` (granted automatically to roles with user-management access) gates the log.
+
 ## Deployment (Render)
 `render.yaml` is unchanged: `python backend/server.py`, health check `/api/auth/session`,
 disk mounted at `/var/data`. Pushes to `main` auto-deploy.

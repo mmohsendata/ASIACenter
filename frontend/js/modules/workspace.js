@@ -77,7 +77,7 @@ function saveNewWorkspaceEntry() {
 
 function deleteWorkspaceEntryWithLock(idx) {
   requireDeletePermission('workspace.manage', () => {
-    if (confirm('هل أنت متأكد من حذف هذا السجل؟')) {
+    if (confirm('هل أنت متأكد من حذف هذا السجل؟ (يمكن استرجاعه من صفحة المحذوفات)')) {
       db.workspace.splice(idx, 1);
       saveDB();
       renderWorkspaceTable();

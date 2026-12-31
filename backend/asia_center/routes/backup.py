@@ -2,8 +2,10 @@
 import os
 import re
 import smtplib
+import time
 
-from .. import config
+from .. import audit, config
+from ..changes import _bump_version
 from ..backup import build_full_backup, send_backup_email
 from ..security import SESSIONS
 from ..storage import DATA_LOCK, default_data, empty_user_store, read_json, write_json
@@ -15,6 +17,8 @@ EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 @router.get("/api/data/export", permission="backups.view")
 def export_backup(request):
+    audit.record(request.identity[1], [{"action": "export", "entity": "backup", "label": "full backup"}],
+                 "backup", request.client_key())
     return build_full_backup()
 
 
@@ -30,6 +34,8 @@ def email_backup(request):
                              "وASIA_GMAIL_APP_PASSWORD ثم أعد تشغيل البرنامج.")
     try:
         send_backup_email(recipient)
+        audit.record(request.identity[1], [{"action": "email", "entity": "backup", "label": recipient}],
+                     "backup", request.client_key())
     except (smtplib.SMTPException, OSError, RuntimeError) as exc:
         print("Backup email delivery failed: %s" % type(exc).__name__)
         raise HttpError(502, "تعذر إرسال البريد عبر Gmail. تحقق من إعدادات حساب المرسل واتصال الإنترنت.")
@@ -57,6 +63,12 @@ def restore_backup(request):
     if not valid_data_shape(backup_data):
         raise HttpError(400, "invalid backup structure")
     with DATA_LOCK:
+        # Soft-delete for a bulk replace: keep a full copy of what is being overwritten.
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        write_json(config.BACKUP_DIR / f"pre_restore_{stamp}.json", build_full_backup())
+        audit.record(request.identity[1], [{
+            "action": "restore", "entity": "backup", "label": "full restore" if is_full_backup else "data restore",
+            "context": f"previous state saved as pre_restore_{stamp}.json"}], "backup", request.client_key())
         previous_data = read_json(config.DATA_FILE, default_data())
         previous_accounts = read_json(config.USERS_FILE, empty_user_store()) if is_full_backup else None
         try:
@@ -68,6 +80,7 @@ def restore_backup(request):
             if is_full_backup:
                 write_json(config.USERS_FILE, previous_accounts)
             raise
+        _bump_version()  # any page open on the old data must reload before saving again
     if is_full_backup:
         SESSIONS.clear()
     return {"ok": True}

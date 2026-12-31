@@ -53,7 +53,13 @@ def with_defaults(data):
 
 
 def load_data():
-    return with_defaults(read_json(config.DATA_FILE, default_data()))
+    """Read the data document, giving legacy records ids (persisted once) so they are trackable."""
+    from .ids import ensure_ids
+    with DATA_LOCK:
+        data = with_defaults(read_json(config.DATA_FILE, default_data()))
+        if ensure_ids(data):
+            write_json(config.DATA_FILE, data)
+        return data
 
 
 def save_data(data):

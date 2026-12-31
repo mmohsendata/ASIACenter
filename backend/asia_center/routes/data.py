@@ -1,10 +1,18 @@
 """Business-data endpoints (courses, students, payments, allocations, ...)."""
+from ..changes import commit, get_version
 from ..permissions import data_change_permissions, data_delete_permissions
-from ..storage import DATA_LOCK, load_data, read_json, save_data
-from ..storage import default_data
-from .. import config
+from ..storage import DATA_LOCK, default_data, load_data
 from ..validation import migrate_legacy_session_payments, valid_data_shape
-from ..web.http import HttpError, router
+from ..storage import save_data
+from ..web.http import HttpError, Response, router
+
+
+def _versioned(payload):
+    return Response(payload, headers={"X-Data-Version": get_version()})
+
+
+def _expected_version(request):
+    return request.headers.get("If-Match")
 
 
 @router.get("/api/data", permission="data.view")
@@ -13,7 +21,7 @@ def get_data(request):
         data = load_data()
         if migrate_legacy_session_payments(data):
             save_data(data)
-    return data
+        return _versioned(data)
 
 
 @router.post("/api/data", permission="data.view")
@@ -25,13 +33,13 @@ def save_all_data(request):
     for key, value in default_data().items():
         data.setdefault(key, value)
     with DATA_LOCK:
-        old_data = read_json(config.DATA_FILE, {})
+        old_data = load_data()
         required = data_change_permissions(old_data, data) | data_delete_permissions(old_data, data)
         missing = required - identity[3]
         if missing:
             raise HttpError(403, "permission denied", permissions=sorted(missing))
-        save_data(data)
-    return {"ok": True}
+        version = commit(identity, old_data, data, _expected_version(request), request.client_key())
+    return Response({"ok": True, "version": version}, headers={"X-Data-Version": version})
 
 
 @router.get("/api/allocation-data", permission="allocations.view")
@@ -40,7 +48,7 @@ def get_allocation_data(request):
         data = load_data()
     if not valid_data_shape(data):
         raise HttpError(500, "invalid allocation data")
-    return {
+    return _versioned({
         "courses": [
             {
                 "name": course.get("name", ""),
@@ -55,7 +63,7 @@ def get_allocation_data(request):
         "allocations": data["allocations"],
         "rooms": data["rooms"],
         "roomColors": data["roomColors"],
-    }
+    })
 
 
 @router.post("/api/allocation-data", permission="allocations.edit")
@@ -65,10 +73,10 @@ def save_allocation_data(request):
     if (not isinstance(allocation_data, dict) or
             set(allocation_data) != {"allocations", "rooms", "roomColors"}):
         raise HttpError(400, "invalid allocation data")
+    import copy
     with DATA_LOCK:
-        data = load_data()
-        old_allocations = data["allocations"]
-        old_rooms = data["rooms"]
+        old_data = load_data()
+        data = copy.deepcopy(old_data)
         data.update(allocation_data)
         if not valid_data_shape(data):
             raise HttpError(400, "invalid allocation data")
@@ -80,10 +88,10 @@ def save_allocation_data(request):
             (slot.get("id") not in new_ids)
             if isinstance(slot, dict) and slot.get("id") is not None
             else slot not in allocation_data["allocations"]
-            for slot in old_allocations
+            for slot in old_data["allocations"]
         )
-        removed_room = any(room not in allocation_data["rooms"] for room in old_rooms)
+        removed_room = any(room not in allocation_data["rooms"] for room in old_data["rooms"])
         if (removed_allocation or removed_room) and "allocations.delete" not in identity[3]:
             raise HttpError(403, "permission denied", permissions=["allocations.delete"])
-        save_data(data)
-    return {"ok": True}
+        version = commit(identity, old_data, data, _expected_version(request), request.client_key())
+    return Response({"ok": True, "version": version}, headers={"X-Data-Version": version})

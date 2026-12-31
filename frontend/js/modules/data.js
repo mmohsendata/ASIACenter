@@ -1,6 +1,15 @@
 /* Data layer: loading and saving the application database via the API. */
 
-async function saveDB() {
+/* Saves run one at a time, in order, so each one carries the version returned by the previous
+   save. The server rejects a save built on stale data instead of silently overwriting it. */
+let saveChain = Promise.resolve();
+
+function saveDB() {
+  saveChain = saveChain.then(performSave, performSave);
+  return saveChain;
+}
+
+async function performSave() {
   let accessDenied = false;
   try {
     const allocationOnly = !currentPermissions.has('data.view') &&
@@ -9,16 +18,21 @@ async function saveDB() {
     const payload = allocationOnly
       ? { allocations: db.allocations, rooms: db.rooms, roomColors: db.roomColors }
       : db;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const headers = { 'Content-Type': 'application/json' };
+    if (dataVersion !== null) headers['If-Match'] = dataVersion;
+    const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
     const result = await response.json();
+    if (response.status === 409 && result.code === 'conflict') {
+      alert('قام مستخدم آخر بتعديل البيانات أثناء عملك، فلم يتم حفظ آخر تعديل لك حتى لا تُمحى تعديلاته.\nسيتم تحديث الصفحة الآن، يرجى إعادة إدخال آخر تعديل.');
+      location.reload();
+      return;
+    }
     if (!response.ok) {
       accessDenied = response.status === 401 || response.status === 403;
       throw new Error(result.error || 'تعذر حفظ البيانات');
     }
+    const version = response.headers.get('X-Data-Version');
+    if (version !== null) dataVersion = version;
   } catch (err) {
     console.error(err);
     alert(err.message || 'تعذر حفظ البيانات. تحقق من اتصال الإنترنت/الـ VPN ثم أعد المحاولة (فحص الاتصال: /diagnostics.html)');
@@ -41,6 +55,7 @@ async function initDB() {
     if (currentPermissions.has('allocations.view')) {
       const allocationResponse = await fetch('/api/allocation-data');
       if (!allocationResponse.ok) throw new Error('تعذر تحميل بيانات توزيع القاعات والجداول.');
+      dataVersion = allocationResponse.headers.get('X-Data-Version');
       db = await allocationResponse.json();
       if (!Array.isArray(db.courses)) db.courses = [];
       if (!Array.isArray(db.allocations)) db.allocations = [];
@@ -54,6 +69,7 @@ async function initDB() {
   }
   const dataRes = await fetch('/api/data');
   if (!dataRes.ok) throw new Error('ليس لديك صلاحية عرض البيانات.');
+  dataVersion = dataRes.headers.get('X-Data-Version');
   db = await dataRes.json();
   if (!db.courses) db.courses = [];
   if (!db.allocations) db.allocations = [];

@@ -7,17 +7,19 @@ from ..security import identify, session_id_from_headers
 
 
 class HttpError(Exception):
-    def __init__(self, status, error, **extra):
+    def __init__(self, status, error, headers=None, **extra):
         super().__init__(error)
+        self.headers = headers or {}
         self.status = status
         self.payload = {"ok": False, "error": error, **extra}
 
 
 class Response:
-    def __init__(self, payload, status=200, cookie=None):
+    def __init__(self, payload, status=200, cookie=None, headers=None):
         self.payload = payload
         self.status = status
         self.cookie = cookie
+        self.headers = headers or {}
 
 
 class Request:

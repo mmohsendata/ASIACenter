@@ -41,7 +41,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache, must-revalidate")
         super().end_headers()
 
-    def _send_json(self, payload, status=200, cookie=None):
+    def _send_json(self, payload, status=200, cookie=None, headers=None):
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -49,6 +49,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         if cookie is not None:
             self.send_header("Set-Cookie", cookie)
+        for name, value in (headers or {}).items():
+            self.send_header(name, str(value))
         self.end_headers()
         self.wfile.write(body)
 
@@ -68,14 +70,14 @@ class Handler(SimpleHTTPRequestHandler):
                 request.require(permission)
             result = func(request)
         except HttpError as exc:
-            self._send_json(exc.payload, exc.status)
+            self._send_json(exc.payload, exc.status, headers=exc.headers)
             return True
         except Exception as exc:  # never leak internals or drop the connection
             print("Unhandled error on %s %s: %r" % (method, path, exc))
             self._send_json({"ok": False, "error": "internal error"}, 500)
             return True
         if isinstance(result, Response):
-            self._send_json(result.payload, result.status, result.cookie)
+            self._send_json(result.payload, result.status, result.cookie, result.headers)
         else:
             self._send_json(result)
         return True
