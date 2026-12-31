@@ -3,7 +3,7 @@
 from .. import audit
 from ..web.http import HttpError, router
 
-PROVIDERS = {"anthropic", "openai", "azure-openai"}
+PROVIDERS = {"anthropic", "openai", "azure-openai", "gemini"}
 SCOPES = {"aggregated", "with-names"}
 
 

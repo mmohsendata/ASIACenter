@@ -97,7 +97,7 @@ header {
 .dashboard-filter-bar label { display:grid; gap:.25rem; color:#dbeafe; font-size:.78rem; font-weight:800; }
 .dashboard-filter-bar .form-control {
   min-width:8.25rem; padding:.58rem .72rem; border:1px solid rgba(255,255,255,.24);
-  border-radius:0.5625rem; background:rgba(255,255,255,.98); color:#0f172a; outline:none;
+  border-radius:0.5625rem; background:var(--input-bg); color:var(--text); outline:none;
   font-size:.88rem; font-weight:700;
 }
 .dashboard-mode-toggle {
@@ -908,3 +908,69 @@ html[data-sidebar="collapsed"] { --sidebar-w: var(--sidebar-w-collapsed); }
 
 /* Compact the courses table so the actions column stays visible next to the sidebar. */
 #courses-summary-table th, #courses-summary-table td { padding: .75rem .5rem; font-size: .86rem; }
+
+
+/* ================= Dashboard: focus page ================= */
+.focus-hint { color: var(--text-muted); font-size: .88rem; margin-bottom: 1rem; line-height: 1.8; }
+.focus-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem; align-items: start; }
+.focus-picker { border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-2); }
+.focus-picker > summary {
+  cursor: pointer; list-style: none; padding: .7rem .9rem; font-weight: 800;
+  display: flex; align-items: center; gap: .5rem;
+}
+.focus-picker > summary::-webkit-details-marker { display: none; }
+.focus-picker > summary .badge { margin-inline-start: auto; }
+.focus-picker-body { padding: 0 .8rem .8rem; display: grid; gap: .6rem; }
+.focus-picker-body input[type="search"] {
+  width: 100%; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: .5rem; font: inherit;
+}
+.focus-options { max-height: 14rem; overflow-y: auto; display: grid; gap: .15rem; }
+.focus-option { display: flex; align-items: center; gap: .55rem; padding: .35rem .4rem; border-radius: .4rem; cursor: pointer; font-size: .9rem; }
+.focus-option:hover { background: var(--blue-bg); }
+.focus-option input { width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
+.focus-empty { color: var(--text-muted); text-align: center; padding: 1rem; }
+.focus-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem; }
+.focus-card {
+  display: grid; gap: .3rem; padding: .9rem; border: 1px solid var(--border); border-radius: .75rem;
+  background: var(--surface-2);
+}
+.focus-card span { color: var(--text-muted); font-size: .85rem; }
+.focus-money { color: var(--green-fg); font-weight: 800; }
+.focus-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.focus-actions .btn { padding: .35rem .65rem; font-size: .8rem; min-height: 0; }
+.focus-status { padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 800; }
+.focus-status.paid { background: var(--green-bg); color: var(--green-fg); }
+.focus-status.partial { background: var(--amber-bg); color: var(--amber-fg); }
+.focus-status.unpaid { background: var(--red-bg); color: var(--red-fg); }
+#focus-courses-table, #focus-allocations-table, #focus-students-table { width: 100%; min-width: max-content; }
+
+/* ================= System analytics page ================= */
+.system-health { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sys-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 800; }
+.sys-pill.ok { background: var(--green-bg); color: var(--green-fg); }
+.sys-pill.warning { background: var(--amber-bg); color: var(--amber-fg); }
+.sys-pill.danger { background: var(--red-bg); color: var(--red-fg); }
+.sys-hint { color: var(--text-muted); font-size: .78rem; }
+.sys-title { font-size: .95rem; font-weight: 800; margin: .4rem 0 .6rem; color: var(--text); }
+.sys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.2rem; margin-bottom: 1rem; }
+.sys-columns { display: flex; align-items: stretch; gap: 2px; height: clamp(8rem, 22vh, 12rem); padding-top: .4rem; }
+.sys-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .25rem; }
+.sys-col-bar { width: 100%; max-width: 1.6rem; background: var(--primary-light); border-radius: .25rem .25rem 0 0; min-height: 0; opacity: .85; flex: 0 0 auto; }
+.sys-col:hover .sys-col-bar { opacity: 1; }
+.sys-col-label { font-size: .62rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+.sys-columns .sys-col { height: 100%; }
+.sys-columns .sys-col-bar { align-self: center; }
+.sys-rows { display: grid; gap: .45rem; }
+.sys-row { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr auto; align-items: center; gap: .6rem; font-size: .85rem; }
+.sys-row-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sys-row-track { height: .55rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.sys-row-track > span { display: block; height: 100%; background: var(--primary-light); border-radius: 999px; }
+.sys-row-value { font-weight: 800; min-width: 2.5rem; text-align: end; }
+.sys-disk-bar { height: 1rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.sys-disk-bar > span { display: block; height: 100%; background: var(--green-fg); }
+.sys-disk-bar.warning > span { background: var(--amber-fg); }
+.sys-disk-bar.danger > span { background: var(--red-fg); }
+.sys-disk-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; margin: .5rem 0 1.2rem; font-size: .85rem; color: var(--text-muted); }
+.sys-table { min-width: 0 !important; }
+.sys-grid > * { min-width: 0; }
+.payment-history-hint, .sys-hint, .sys-table td { overflow-wrap: anywhere; }

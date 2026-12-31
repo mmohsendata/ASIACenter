@@ -52,7 +52,7 @@ def daily_backup_scheduler():
             try:
                 saved_file = run_daily_backup(now)
                 print(f"Daily full backup saved: {saved_file}")
-            except (OSError, ValueError, TypeError) as exc:
+            except Exception as exc:  # the scheduler thread must never die
                 print(f"Daily full backup failed: {exc}")
                 time.sleep(60)
                 continue

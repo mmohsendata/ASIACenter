@@ -65,6 +65,11 @@ class SessionStore:
         with self._lock:
             self._sessions.clear()
 
+    def count(self):
+        with self._lock:
+            self._purge_locked()
+            return len(self._sessions)
+
     def _purge_locked(self):
         now = time.time()
         for sid in [s for s, v in self._sessions.items() if v["expires"] <= now]:

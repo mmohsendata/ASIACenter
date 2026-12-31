@@ -5,6 +5,7 @@
 const AI_PROVIDERS = {
   anthropic: { label: 'Claude (Anthropic)', model: 'claude-sonnet-5-6', needsEndpoint: false },
   openai: { label: 'ChatGPT (OpenAI)', model: 'gpt-4o', needsEndpoint: false },
+  gemini: { label: 'Gemini (Google)', model: 'gemini-2.5-flash', needsEndpoint: false },
   'azure-openai': { label: 'Copilot (Azure OpenAI)', model: '', needsEndpoint: true }
 };
 
@@ -234,6 +235,23 @@ async function aiCallProvider(settings, messages) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error?.message || `خطأ من المزوّد (${response.status})`);
     return (data.content || []).filter(part => part.type === 'text').map(part => part.text).join('\n');
+  }
+  if (provider === 'gemini') {
+    const modelName = encodeURIComponent(model || AI_PROVIDERS.gemini.model);
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: AI_SYSTEM_PROMPT }] },
+        contents: messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+        generationConfig: { maxOutputTokens: 2500 }
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error?.message || `خطأ من المزوّد (${response.status})`);
+    const text = (data.candidates?.[0]?.content?.parts || []).map(part => part.text || '').join('\n');
+    if (!text) throw new Error(data.promptFeedback?.blockReason ? `رفض المزوّد الطلب: ${data.promptFeedback.blockReason}` : 'لم يرجع المزوّد ردًا.');
+    return text;
   }
   const chat = [{ role: 'system', content: AI_SYSTEM_PROMPT }, ...messages];
   let url, headers = { 'content-type': 'application/json' };

@@ -100,7 +100,9 @@ function applyPermissionsToUI() {
         pagePermissions.some(permission => currentPermissions.has(permission)));
     element.hidden = !hasElementPermission || !hasPagePermission;
     if (!element.matches('section')) {
-      element.style.display = element.hidden ? 'none' : '';
+      // Only toggle the hiding; clearing the whole value would drop layout rules such as display:grid.
+      if (element.hidden) element.style.display = 'none';
+      else if (element.style.display === 'none') element.style.display = '';
     }
   });
 }

@@ -5,8 +5,12 @@ function dashboardSubtab(subpage) {
     item.classList.toggle('active', item.dataset.dashboardSubpage === subpage));
   document.querySelectorAll('.dashboard-subpage').forEach(page =>
     page.style.display = page.id === `dashboard-page-${subpage}` ? 'block' : 'none');
+  // The focus page has its own selectors, so the period/filter banner is hidden there.
+  document.querySelectorAll('#tab-dashboard .dashboard-hero, #dashboard-active-filters').forEach(el =>
+    el.style.display = subpage === 'focus' ? 'none' : '');
   renderDashboard();
   requestAnimationFrame(() => renderDashboard());
+  if (subpage === 'focus' && typeof renderFocusPage === 'function') renderFocusPage();
 }
 
 function setDashboardMode(mode) {

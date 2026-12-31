@@ -110,3 +110,12 @@ class ValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWatchdog(unittest.TestCase):
+    def test_exits_after_consecutive_failures(self):
+        from asia_center import watchdog
+        calls = []
+        watchdog.healthy = lambda port: False
+        watchdog.run(1, check_seconds=0, exit_func=lambda: calls.append(1))
+        self.assertEqual(calls, [1])

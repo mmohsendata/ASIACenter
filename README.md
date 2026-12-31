@@ -62,15 +62,26 @@ Legacy free-text types are folded into the list on first load.
 
 ## AI insights (bring your own AI account)
 *AI insights* page (`js/modules/ai.js`, permission `ai.use`, admin-level roles). The user picks Claude, ChatGPT or
-Copilot (Azure OpenAI) and pastes **their own API key**; the browser calls the provider directly, so the key and the
+Gemini or Copilot (Azure OpenAI) and pastes **their own API key**; the browser calls the provider directly, so the key and the
 answer never touch this server (key kept in `sessionStorage`, or `localStorage` if the user opts in).
 - Default payload = anonymous aggregates only. Student names/phones are sent only if the user ticks an explicit box;
   a *Preview* button shows exactly what leaves the browser; a consent prompt appears once per session.
 - `POST /api/ai/log` records provider, model, scope and size in the change log (client-reported; no question/answer/key).
-- CSP `connect-src` allows only `api.anthropic.com`, `api.openai.com` and Azure OpenAI hosts.
+- CSP `connect-src` allows only `api.anthropic.com`, `api.openai.com`, `generativelanguage.googleapis.com` (Gemini) and Azure OpenAI hosts.
 - Microsoft 365 Copilot and GitHub Copilot expose no public chat API; "Copilot" here means Azure OpenAI.
 
 ## Deployment (Render)
 `render.yaml` is unchanged: `python backend/server.py`, health check `/api/auth/session`,
 disk mounted at `/var/data`. Pushes to `main` auto-deploy.
 Optional env vars: `ASIA_GMAIL_ADDRESS`, `ASIA_GMAIL_APP_PASSWORD` (email backups), `DATA_DIR`.
+
+
+## System analytics and reliability
+- **تحليلات النظام والخادم** page (`system.view`, admin-level): server uptime/memory/load/sessions, disk and file sizes,
+  record counts, request volume, unique (anonymous, hashed) visitors, latency, errors, browsers/devices, peak hours and
+  change-log activity. Usage aggregates are kept in `metrics.json` on the data disk (last 90 days).
+- **Watchdog** (`watchdog.py`, Render only): the server checks its own `/api/auth/session` every minute and exits after
+  three consecutive failures so Render restarts it immediately instead of leaving a wedged process up. Idle client
+  connections are dropped after 60 s, and the backup scheduler thread survives any error.
+- `render.yaml` already uses the `starter` plan (no free-tier spin-down). For outside-in monitoring, point an uptime
+  monitor (e.g. UptimeRobot) at `/api/auth/session`.

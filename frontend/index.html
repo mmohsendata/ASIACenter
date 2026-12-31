@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=7">
-<link rel="stylesheet" href="/css/style.css?v=7">
+<link rel="stylesheet" href="/css/theme.css?v=11">
+<link rel="stylesheet" href="/css/style.css?v=11">
 </head>
 <body>
 <header>
@@ -61,6 +61,7 @@
   <div class="nav-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i><span class="nav-label">المحذوفات</span></div>
   <div class="nav-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i><span class="nav-label">سجل التغييرات</span></div>
   <div class="nav-item" data-permission="ai.use" onclick="switchTab('ai')"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="nav-label">تحليلات الذكاء الاصطناعي</span></div>
+  <div class="nav-item" data-permission="system.view" onclick="switchTab('system')"><i class="fa-solid fa-server"></i><span class="nav-label">تحليلات النظام والخادم</span></div>
 </nav>
 
 <div class="container">
@@ -119,6 +120,7 @@
       <button class="dashboard-subnav-item" data-dashboard-subpage="finance" onclick="dashboardSubtab('finance')"><i class="fa-solid fa-coins"></i> المالية</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="operations" onclick="dashboardSubtab('operations')"><i class="fa-solid fa-gears"></i> العمليات</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="students" onclick="dashboardSubtab('students')"><i class="fa-solid fa-user-graduate"></i> الطلاب والتسجيل</button>
+      <button class="dashboard-subnav-item" data-dashboard-subpage="focus" onclick="dashboardSubtab('focus')"><i class="fa-solid fa-bullseye"></i> تركيز</button>
     </div>
 
     <div id="dashboard-page-overview" class="dashboard-subpage">
@@ -202,6 +204,34 @@
         <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>أعلى المواد في التسجيل</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div><canvas id="operations-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="operations-course-filter-buttons" class="dashboard-cross-filter-buttons"></div></div>
         <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>حالة سداد التسجيلات</h3><p>توزيع حالات السداد الحالية</p></div><i class="fa-solid fa-user-check"></i></div><canvas id="operations-status-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="operations-status-legend" class="dashboard-chart-legend"></div></div>
         <div class="box dashboard-chart-card dashboard-chart-wide"><div class="dashboard-chart-header"><div><h3>الحضور والحصص المدفوعة</h3><p>اتجاه النشاط التشغيلي خلال الفترة</p></div><i class="fa-solid fa-calendar-check"></i></div><canvas id="operations-attendance-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
+      </div>
+    </div>
+
+    <div id="dashboard-page-focus" class="dashboard-subpage" style="display:none;">
+      <div class="box">
+        <div class="box-header">
+          <div class="box-title"><i class="fa-solid fa-bullseye" style="color: var(--primary-light);"></i> ركّز على معيد أو مادة أو طالب</div>
+          <button class="btn btn-outline" type="button" onclick="clearFocusSelection()"><i class="fa-solid fa-rotate-left"></i> مسح الاختيار</button>
+        </div>
+        <p class="focus-hint">اختر واحدًا أو أكثر من كل قائمة. الاختيارات من قوائم مختلفة تُضيّق النتيجة (مثلًا معيد + مادة)، وكل قائمة بدون اختيار تعني «الكل». يمكنك التعديل مباشرة من الجداول أدناه.</p>
+        <div id="focus-pickers" class="focus-pickers"></div>
+      </div>
+      <div id="focus-stats" class="stats-grid"></div>
+      <div class="box">
+        <div class="box-header"><div class="box-title"><i class="fa-solid fa-chalkboard-user"></i> المعيدون</div></div>
+        <div id="focus-instructors" class="focus-cards"></div>
+      </div>
+      <div class="box">
+        <div class="box-header"><div class="box-title"><i class="fa-solid fa-book-open"></i> المواد</div></div>
+        <div class="table-responsive"><table id="focus-courses-table"><thead><tr><th>المادة</th><th>المعيد</th><th>الطلاب</th><th>السعر</th><th>نسبة المعيد</th><th>المحصّل</th><th>إجراءات</th></tr></thead><tbody id="focus-courses-body"></tbody></table></div>
+      </div>
+      <div class="box">
+        <div class="box-header"><div class="box-title"><i class="fa-solid fa-table-cells"></i> توزيع القاعات والمواعيد</div></div>
+        <div class="table-responsive"><table id="focus-allocations-table"><thead><tr><th>المادة</th><th>اليوم</th><th>الوقت</th><th>القاعة</th><th>الفترة</th><th>إجراءات</th></tr></thead><tbody id="focus-allocations-body"></tbody></table></div>
+      </div>
+      <div class="box">
+        <div class="box-header"><div class="box-title"><i class="fa-solid fa-user-graduate"></i> الطلاب</div></div>
+        <div class="table-responsive"><table id="focus-students-table"><thead><tr><th>الطالب</th><th>الهاتف</th><th>المادة</th><th>الرسوم</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="focus-students-body"></tbody></table></div>
       </div>
     </div>
 
@@ -780,6 +810,20 @@
   </section>
 
   <!-- ================= AI INSIGHTS ================= -->
+  <section id="tab-system" data-permission="system.view" style="display: none;">
+    <div class="box">
+      <div class="box-header">
+        <div>
+          <div class="box-title"><i class="fa-solid fa-server" style="color: var(--primary-light);"></i> تحليلات النظام والخادم والتخزين</div>
+          <p class="payment-history-hint">حالة الخادم، استهلاك التخزين، حجم البيانات، واستخدام الموقع خلال آخر 30 يومًا. تُحدَّث تلقائيًا كل 30 ثانية.</p>
+        </div>
+        <button class="btn btn-outline" type="button" onclick="loadSystemStats()"><i class="fa-solid fa-rotate"></i> تحديث</button>
+      </div>
+      <div id="system-health" class="system-health"></div>
+    </div>
+    <div id="system-body"></div>
+  </section>
+
   <section id="tab-ai" data-permission="ai.use" style="display: none;">
     <div class="box">
       <div class="box-header">
@@ -854,6 +898,7 @@
   <div class="bottom-bar-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i> المحذوفات</div>
   <div class="bottom-bar-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i> السجل</div>
   <div class="bottom-bar-item" data-permission="ai.use" onclick="switchTab('ai')"><i class="fa-solid fa-wand-magic-sparkles"></i> الذكاء</div>
+  <div class="bottom-bar-item" data-permission="system.view" onclick="switchTab('system')"><i class="fa-solid fa-server"></i> النظام</div>
 </div>
 
 <!-- ================= MODALS ================= -->
@@ -1312,30 +1357,32 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=7"></script>
-<script src="/js/modules/permissions.js?v=7"></script>
-<script src="/js/modules/utils.js?v=7"></script>
-<script src="/js/modules/data.js?v=7"></script>
-<script src="/js/modules/auth.js?v=7"></script>
-<script src="/js/modules/admin.js?v=7"></script>
-<script src="/js/modules/navigation.js?v=7"></script>
-<script src="/js/modules/charts.js?v=7"></script>
-<script src="/js/modules/dashboard.js?v=7"></script>
-<script src="/js/modules/allocation.js?v=7"></script>
-<script src="/js/modules/daily.js?v=7"></script>
-<script src="/js/modules/courses.js?v=7"></script>
-<script src="/js/modules/students.js?v=7"></script>
-<script src="/js/modules/payments.js?v=7"></script>
-<script src="/js/modules/professors.js?v=7"></script>
-<script src="/js/modules/workspace.js?v=7"></script>
-<script src="/js/modules/expenses.js?v=7"></script>
-<script src="/js/modules/closing.js?v=7"></script>
-<script src="/js/modules/backup.js?v=7"></script>
-<script src="/js/modules/print.js?v=7"></script>
-<script src="/js/modules/trash.js?v=7"></script>
-<script src="/js/modules/audit.js?v=7"></script>
-<script src="/js/modules/ai.js?v=7"></script>
-<script src="/js/modules/theme.js?v=7"></script>
-<script src="/js/modules/main.js?v=7"></script>
+<script src="/js/modules/state.js?v=11"></script>
+<script src="/js/modules/permissions.js?v=11"></script>
+<script src="/js/modules/utils.js?v=11"></script>
+<script src="/js/modules/data.js?v=11"></script>
+<script src="/js/modules/auth.js?v=11"></script>
+<script src="/js/modules/admin.js?v=11"></script>
+<script src="/js/modules/navigation.js?v=11"></script>
+<script src="/js/modules/charts.js?v=11"></script>
+<script src="/js/modules/dashboard.js?v=11"></script>
+<script src="/js/modules/focus.js?v=11"></script>
+<script src="/js/modules/allocation.js?v=11"></script>
+<script src="/js/modules/daily.js?v=11"></script>
+<script src="/js/modules/courses.js?v=11"></script>
+<script src="/js/modules/students.js?v=11"></script>
+<script src="/js/modules/payments.js?v=11"></script>
+<script src="/js/modules/professors.js?v=11"></script>
+<script src="/js/modules/workspace.js?v=11"></script>
+<script src="/js/modules/expenses.js?v=11"></script>
+<script src="/js/modules/closing.js?v=11"></script>
+<script src="/js/modules/backup.js?v=11"></script>
+<script src="/js/modules/print.js?v=11"></script>
+<script src="/js/modules/trash.js?v=11"></script>
+<script src="/js/modules/audit.js?v=11"></script>
+<script src="/js/modules/ai.js?v=11"></script>
+<script src="/js/modules/system.js?v=11"></script>
+<script src="/js/modules/theme.js?v=11"></script>
+<script src="/js/modules/main.js?v=11"></script>
 </body>
 </html>

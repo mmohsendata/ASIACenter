@@ -5,10 +5,11 @@ import webbrowser
 from http.server import ThreadingHTTPServer
 
 from . import config
+from . import metrics, watchdog
 from .backup import daily_backup_scheduler
 from .storage import default_data, write_json
 from .web.server import Handler
-from .routes import admin, ai, audit, auth, backup, data, diagnostics  # noqa: F401  (importing registers the routes)
+from .routes import admin, ai, audit, auth, backup, data, diagnostics, system  # noqa: F401  (importing registers the routes)
 
 
 def prepare_storage():
@@ -26,6 +27,9 @@ def main():
     prepare_storage()
     server = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
     server.daemon_threads = True
+    if config.ON_RENDER:  # locally a restart would just be an annoyance
+        threading.Thread(target=watchdog.run, args=(config.PORT,), name="watchdog", daemon=True).start()
+    threading.Thread(target=metrics.flusher, name="metrics-flush", daemon=True).start()
     threading.Thread(target=daily_backup_scheduler, name="daily-full-backup", daemon=True).start()
     url = f"http://127.0.0.1:{config.PORT}/"
     print("Asia Center is running")
@@ -41,3 +45,5 @@ def main():
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nStopped.")
+    finally:
+        metrics.flush()

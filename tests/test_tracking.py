@@ -297,5 +297,34 @@ class TestTracking(ServerCase):
         self.assertTrue(all(json.loads(line)["ts"] for line in lines))
 
 
+
+class TestSystemStats(ServerCase):
+    def login(self, user="admin"):
+        c = self.client()
+        c.post("/api/auth/setup", {"username": "admin", "password": PASSWORD})  # no-op once set up
+        self.assertEqual(c.post("/api/auth/login", {"username": user, "password": PASSWORD})[0], 200)
+        return c
+
+    def test_requires_login_and_returns_sections(self):
+        anon = self.client()
+        self.assertEqual(anon.get("/api/system/stats")[0], 401)
+        c = self.login()
+        c.get("/api/data")  # generate some traffic
+        status, body, _ = c.get("/api/system/stats")
+        self.assertEqual(status, 200)
+        for key in ("usage", "server", "storage", "records", "activity"):
+            self.assertIn(key, body)
+        self.assertGreaterEqual(body["usage"]["totals"]["requests"], 1)
+        self.assertTrue(any(f["name"] == "db.json" for f in body["storage"]["files"]))
+        self.assertGreater(body["server"]["pid"], 0)
+        self.assertNotIn("password", json.dumps(body).lower())
+
+    def test_polling_itself_is_not_counted(self):
+        c = self.login()
+        before = c.get("/api/system/stats")[1]["usage"]["totals"]["requests"]
+        c.get("/api/system/stats")
+        after = c.get("/api/system/stats")[1]["usage"]["totals"]["requests"]
+        self.assertEqual(before, after)
+
 if __name__ == "__main__":
     unittest.main()

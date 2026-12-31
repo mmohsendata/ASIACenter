@@ -15,6 +15,7 @@ BACKUP_DIR = DATABASE / "backups"
 AUDIT_FILE = DATABASE / "audit.jsonl"
 TRASH_FILE = DATABASE / "trash.json"
 META_FILE = DATABASE / "meta.json"
+METRICS_FILE = DATABASE / "metrics.json"
 
 HOST = "0.0.0.0"
 PORT = int(os.environ.get("PORT", "8080"))
