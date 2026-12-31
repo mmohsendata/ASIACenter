@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=5">
-<link rel="stylesheet" href="/css/style.css?v=5">
+<link rel="stylesheet" href="/css/theme.css?v=7">
+<link rel="stylesheet" href="/css/style.css?v=7">
 </head>
 <body>
 <header>
@@ -229,8 +229,8 @@
           <h2 style="font-size: 1.4rem; font-weight: 800;">تصفية دخل وتفاصيل اليوم 📅</h2>
           <p style="opacity: 0.85; font-size: 0.9rem;">حدد التاريخ لعرض كل من حضر، دخل الحصص (50ج)، دفعات الكورسات، ودخل الورك سبيس</p>
         </div>
-        <div class="daily-date-controls" style="display: flex; align-items: center; gap: 10px;">
-          <input type="date" id="filter-date" class="form-control" style="padding: 0.6rem 1rem; border-radius: 10px; border: none; font-weight: bold; outline: none;" onchange="loadDailyReport()">
+        <div class="daily-date-controls" style="display: flex; align-items: center; gap: 0.625rem;">
+          <input type="date" id="filter-date" class="form-control" style="padding: 0.6rem 1rem; border-radius: 0.625rem; border: none; font-weight: bold; outline: none;" onchange="loadDailyReport()">
           <button class="btn btn-accent" onclick="setTodayDate()"><i class="fa-solid fa-clock"></i> اليوم</button>
         </div>
       </div>
@@ -313,7 +313,7 @@
     <div class="box">
       <div class="box-header">
         <div class="box-title"><i class="fa-solid fa-book" style="color: var(--primary-light);"></i> قائمة المواد والكورسات المتاحة</div>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 0.625rem; flex-wrap: wrap;">
           <div class="input-group">
             <i class="fa-solid fa-search"></i>
             <input type="text" id="course-search-input" placeholder="ابحث عن مادة..." oninput="filterCoursesList()">
@@ -348,10 +348,10 @@
       <div class="box-header">
         <div>
           <span class="badge badge-primary" id="session-badge">تسجيل الحصة</span>
-          <h3 id="current-course-title" style="font-size: 1.3rem; margin-top: 5px;">اسم المادة</h3>
+          <h3 id="current-course-title" style="font-size: 1.3rem; margin-top: 0.3125rem;">اسم المادة</h3>
         </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <input type="date" id="session-date-input" style="padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border);" onchange="if (currentCourseIndex !== null) renderCourseStudents(currentCourseIndex)">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <input type="date" id="session-date-input" style="padding: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--border);" onchange="if (currentCourseIndex !== null) renderCourseStudents(currentCourseIndex)">
           <button class="btn btn-primary" onclick="openPrintCourseSheet()"><i class="fa-solid fa-print"></i> كشف وطباعة المادة</button>
           <button class="btn btn-success" data-permission="students.edit" onclick="openAddStudentToCourseModalWithLock()"><i class="fa-solid fa-user-plus"></i> إضافة طالب 🔒</button>
           <button class="btn btn-outline" onclick="closeCourseSession()"><i class="fa-solid fa-xmark"></i> إغلاق</button>
@@ -408,7 +408,7 @@
         </div>
       </div>
       <form onsubmit="addAllocationRoom(event)" data-permission="courses.manage,allocations.manage" style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:end;">
-        <div class="form-group" style="margin:0;min-width:220px;">
+        <div class="form-group" style="margin:0;min-width:13.75rem;">
           <label for="allocation-room-name">اسم القاعة</label>
           <input id="allocation-room-name" maxlength="80" required placeholder="مثال: القاعة 1">
         </div>
@@ -456,7 +456,7 @@
       <div class="box-header">
         <div>
           <div class="box-title"><i class="fa-solid fa-scale-balanced" style="color: var(--accent);"></i> تفاصيل حصة السنتر ونسبة المعيد لكل مادة</div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">
             تحدد نسبة المعيد لكل مادة، ويحصل السنتر على النسبة المتبقية من سعر الكورس لكل طالب.
           </p>
         </div>
@@ -489,7 +489,7 @@
     <div class="box">
       <div class="box-header">
         <div class="box-title"><i class="fa-solid fa-laptop-code" style="color: var(--purple-fg);"></i> شيت الورك سبيس (تسجيل اليومية والحسابات)</div>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 0.5rem;">
           <button class="btn btn-primary" data-permission="workspace.edit" onclick="openAddWorkspaceModal()"><i class="fa-solid fa-plus"></i> تسجيل طالب بالورك سبيس</button>
         </div>
       </div>
@@ -521,7 +521,7 @@
       <div class="box-header">
         <div class="box-title"><i class="fa-solid fa-receipt" style="color: var(--danger);"></i> تسجيل المصروفات</div>
       </div>
-      <form id="expense-form" onsubmit="saveExpense(event)" data-permission="expenses.edit" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <form id="expense-form" onsubmit="saveExpense(event)" data-permission="expenses.edit" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr)); gap: 1rem; align-items: end;">
         <div class="form-group" style="margin-bottom: 0;">
           <label for="expense-date">التاريخ *</label>
           <input type="date" id="expense-date" required>
@@ -579,10 +579,10 @@
       <div class="box-header">
         <div>
           <div class="box-title"><i class="fa-solid fa-users-gear" style="color: var(--primary-light);"></i> الملاك ونسب الأرباح</div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">نسب الملاك تُحتسب من صافي ربح الفترة. أي نسبة متبقية تبقى ربحاً محتجزاً للمركز.</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">نسب الملاك تُحتسب من صافي ربح الفترة. أي نسبة متبقية تبقى ربحاً محتجزاً للمركز.</p>
         </div>
       </div>
-      <form id="owner-form" onsubmit="addOwner(event)" data-permission="closing.edit" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <form id="owner-form" onsubmit="addOwner(event)" data-permission="closing.edit" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr)); gap: 1rem; align-items: end;">
         <div class="form-group" style="margin-bottom: 0;">
           <label for="owner-name">اسم المالك *</label>
           <input type="text" id="owner-name" maxlength="120" required>
@@ -605,10 +605,10 @@
       <div class="box-header">
         <div>
           <div class="box-title"><i class="fa-solid fa-calculator" style="color: var(--success);"></i> حساب دخل وأرباح الفترة</div>
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">يُحسب دخل الكورسات من المبالغ المحصلة بعد خصم نسبة المعيد، إضافة إلى دخل الحصص والورك سبيس، ثم تُخصم المصروفات المسجلة خلال الفترة. عند الخسارة لا تُصرف حصص للملاك، وتظهر الخسارة على المركز.</p>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">يُحسب دخل الكورسات من المبالغ المحصلة بعد خصم نسبة المعيد، إضافة إلى دخل الحصص والورك سبيس، ثم تُخصم المصروفات المسجلة خلال الفترة. عند الخسارة لا تُصرف حصص للملاك، وتظهر الخسارة على المركز.</p>
         </div>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: end;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr)); gap: 1rem; align-items: end;">
         <div class="form-group" style="margin-bottom: 0;">
           <label for="closing-start-date">من تاريخ *</label>
           <input type="date" id="closing-start-date" required>
@@ -821,7 +821,7 @@
       <div id="ai-presets" class="expense-category-summary"></div>
       <div class="form-group">
         <label for="ai-question">سؤالك</label>
-        <textarea id="ai-question" rows="3" placeholder="مثال: أي المواد أكثر تأخرًا في التحصيل وماذا أفعل؟" style="width:100%;padding:.65rem .9rem;border:1px solid var(--border);border-radius:8px;font:inherit;"></textarea>
+        <textarea id="ai-question" rows="3" placeholder="مثال: أي المواد أكثر تأخرًا في التحصيل وماذا أفعل؟" style="width:100%;padding:.65rem .9rem;border:1px solid var(--border);border-radius:0.5rem;font:inherit;"></textarea>
       </div>
       <button type="button" class="btn btn-primary" id="ai-send" onclick="aiAsk()"><i class="fa-solid fa-paper-plane"></i> تحليل</button>
       <div id="ai-answers" class="ai-answers"></div>
@@ -858,7 +858,7 @@
 
 <!-- ================= MODALS ================= -->
 <div class="modal-overlay" id="modal-allocation">
-  <div class="modal" style="max-width:600px;">
+  <div class="modal" style="max-width:37.5rem;">
     <div class="modal-header">
       <h3 id="allocation-modal-title" style="font-size:1.15rem;font-weight:800;">إضافة تخصيص مادة</h3>
       <button class="modal-close" onclick="closeModal('modal-allocation')">&times;</button>
@@ -866,17 +866,17 @@
     <input type="hidden" id="allocation-id">
     <div class="form-group"><label for="allocation-course">المادة *</label><select id="allocation-course" required></select></div>
     <div class="form-group"><label for="allocation-day">اليوم *</label><select id="allocation-day" required></select></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.8rem;">
       <div class="form-group"><label for="allocation-start">من الساعة *</label><input type="time" id="allocation-start" required></div>
       <div class="form-group"><label for="allocation-end">إلى الساعة *</label><input type="time" id="allocation-end" required></div>
     </div>
     <div class="form-group"><label for="allocation-room">القاعة *</label><select id="allocation-room" required></select></div>
     <p style="font-size:.84rem;color:var(--text-muted);margin:.7rem 0;">اترك تاريخي الأسابيع فارغين ليكون الموعد أسبوعيًا بلا تاريخ انتهاء. لتحديد فترة، أدخل تاريخ البداية والنهاية معًا.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(11.25rem,1fr));gap:.8rem;">
       <div class="form-group"><label for="allocation-week-start">ساري من أسبوع (اختياري)</label><input type="date" id="allocation-week-start"></div>
       <div class="form-group"><label for="allocation-week-end">حتى أسبوع (اختياري)</label><input type="date" id="allocation-week-end"></div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;">
+    <div style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-allocation')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveAllocation()">حفظ التخصيص</button>
     </div>
@@ -884,7 +884,7 @@
 </div>
 
 <div class="modal-overlay open" id="modal-auth" style="z-index: 5000;">
-  <div class="modal" style="max-width: 440px;">
+  <div class="modal" style="max-width: 27.5rem;">
     <div class="auth-toolbar">
       <button class="btn btn-outline" type="button" data-theme-toggle onclick="toggleTheme()" aria-pressed="false">
         <i class="fa-solid fa-moon"></i> <span class="theme-toggle-label">الوضع الداكن</span>
@@ -903,7 +903,7 @@
 </div>
 <!-- Modal Edit Student Info (Phone & Name) -->
 <div class="modal-overlay" id="modal-expense-categories" style="z-index: 1650;">
-  <div class="modal" style="max-width: 520px;">
+  <div class="modal" style="max-width: 32.5rem;">
     <div class="modal-header">
       <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> تصنيفات المصروفات</h3>
       <button class="modal-close" onclick="closeModal('modal-expense-categories')">&times;</button>
@@ -918,7 +918,7 @@
 </div>
 
 <div class="modal-overlay" id="modal-edit-payment" style="z-index: 1650;">
-  <div class="modal" style="max-width: 460px;">
+  <div class="modal" style="max-width: 28.75rem;">
     <div class="modal-header">
       <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-pen" style="color: var(--primary-light);"></i> تعديل دفعة</h3>
       <button class="modal-close" onclick="closeModal('modal-edit-payment')">&times;</button>
@@ -928,7 +928,7 @@
     <div class="form-group" id="edit-payment-date-group"><label for="edit-payment-date">تاريخ الدفع</label><input type="date" id="edit-payment-date"></div>
     <div class="form-group"><label for="edit-payment-method">طريقة الدفع</label><select id="edit-payment-method"><option value="cash">نقداً</option><option value="transfer">تحويل</option></select></div>
     <div class="form-group" id="edit-payment-note-group"><label for="edit-payment-note">ملاحظة (اختياري)</label><input type="text" id="edit-payment-note" maxlength="200"></div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-edit-payment')">إلغاء</button>
       <button class="btn btn-primary" onclick="savePaymentEdit()"><i class="fa-solid fa-check"></i> حفظ التعديل</button>
     </div>
@@ -936,7 +936,7 @@
 </div>
 
 <div class="modal-overlay" id="modal-edit-student" style="z-index: 1600;">
-  <div class="modal" style="max-width: 460px;">
+  <div class="modal" style="max-width: 28.75rem;">
     <div class="modal-header">
       <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-user-pen" style="color: var(--primary-light);"></i> تعديل بيانات الطالب / رقم الهاتف 🔒</h3>
       <button class="modal-close" onclick="closeModal('modal-edit-student')">&times;</button>
@@ -968,7 +968,7 @@
         <small style="display:block;color:var(--text-muted);margin-top:.3rem;">يُجمع الرصيد والحضور والدفعات في الطالب المختار، ويُنقل هذا الطالب إلى المحذوفات.</small>
       </div>
     </details>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-edit-student')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveEditedStudent()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
     </div>
@@ -977,18 +977,18 @@
 
 <!-- Modal Printable Course Sheet & Share -->
 <div class="modal-overlay" id="modal-print-course" style="z-index: 1700;">
-  <div class="modal" style="max-width: 750px; width: 95%;">
+  <div class="modal" style="max-width: 46.875rem; width: 95%;">
     <div class="modal-header no-print">
       <h3 style="font-size: 1.2rem; font-weight: 800;"><i class="fa-solid fa-file-invoice" style="color: var(--primary-light);"></i> كشف حساب وطباعة المادة</h3>
       <button class="modal-close" onclick="closeModal('modal-print-course')">&times;</button>
     </div>
 
     <!-- Printable Area -->
-    <div id="printable-sheet-area" style="background: white; padding: 15px; border-radius: 10px;">
-      <div style="text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 15px;">
+    <div id="printable-sheet-area" style="background: white; padding: 0.9375rem; border-radius: 0.625rem;">
+      <div style="text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 0.75rem; margin-bottom: 0.9375rem;">
         <h2 style="color: #1e3a8a; font-size: 1.5rem; font-weight: 900; margin-bottom: 3px;">سنتر آسيا | ASIA CENTER</h2>
         <h4 id="print-sheet-title" style="color: #334155; font-size: 1.15rem; font-weight: 700;">كشف حساب مادة: </h4>
-        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-top: 8px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.85rem; color: #64748b; margin-top: 0.5rem;">
           <span>تاريخ الطباعة: <b id="print-sheet-date"></b></span>
           <span>إجمالي المقيدين: <b id="print-sheet-count">0</b> طالب</span>
         </div>
@@ -998,13 +998,13 @@
         <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: right;">
           <thead>
             <tr style="background: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">م</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">اسم الطالب</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">رقم الهاتف</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">سعر الكورس</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">المدفوع</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1;">المتبقي</th>
-              <th style="padding: 8px; border: 1px solid #cbd5e1; text-align: center;">الحالة</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">م</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">اسم الطالب</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">رقم الهاتف</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">سعر الكورس</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">المدفوع</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1;">المتبقي</th>
+              <th style="padding: 0.5rem; border: 1px solid #cbd5e1; text-align: center;">الحالة</th>
             </tr>
           </thead>
           <tbody id="print-sheet-tbody">
@@ -1012,24 +1012,24 @@
           </tbody>
           <tfoot>
             <tr style="background: #e2e8f0; font-weight: bold; border-top: 2px solid #94a3b8;">
-              <td colspan="3" style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">الإجمالي العام للكشف</td>
-              <td id="print-total-fee" style="padding: 10px; border: 1px solid #cbd5e1;">0 ج.م</td>
-              <td id="print-total-paid" style="padding: 10px; border: 1px solid #cbd5e1; color: #16a34a;">0 ج.م</td>
-              <td id="print-total-rem" style="padding: 10px; border: 1px solid #cbd5e1; color: #dc2626;">0 ج.م</td>
-              <td id="print-total-status" style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">-</td>
+              <td colspan="3" style="padding: 0.625rem; border: 1px solid #cbd5e1; text-align: center;">الإجمالي العام للكشف</td>
+              <td id="print-total-fee" style="padding: 0.625rem; border: 1px solid #cbd5e1;">0 ج.م</td>
+              <td id="print-total-paid" style="padding: 0.625rem; border: 1px solid #cbd5e1; color: #16a34a;">0 ج.م</td>
+              <td id="print-total-rem" style="padding: 0.625rem; border: 1px solid #cbd5e1; color: #dc2626;">0 ج.م</td>
+              <td id="print-total-status" style="padding: 0.625rem; border: 1px solid #cbd5e1; text-align: center;">-</td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      <div style="margin-top: 20px; font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+      <div style="margin-top: 1.25rem; font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between;">
         <span>تم استخراج هذا التقرير من منظومة سنتر آسيا</span>
         <span>توقيع المسؤول: .......................</span>
       </div>
     </div>
 
     <!-- Modal Actions (Hidden in Print) -->
-    <div class="no-print" style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap;">
+    <div class="no-print" style="display: flex; gap: 0.625rem; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap;">
       <button class="btn btn-outline" onclick="closeModal('modal-print-course')">إغلاق</button>
       <button class="btn btn-accent" onclick="shareCourseSheetWhatsApp()"><i class="fa-brands fa-whatsapp"></i> مشاركة عبر واتساب</button>
       <button class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة / حفظ كـ PDF</button>
@@ -1040,7 +1040,7 @@
 
 <!-- Modal Change Password -->
 <div class="modal-overlay" id="modal-change-password" style="z-index: 1500;">
-  <div class="modal" style="max-width: 440px;">
+  <div class="modal" style="max-width: 27.5rem;">
     <div class="modal-header">
       <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-key" style="color: var(--accent);"></i> تغيير كلمة المرور (الباسوورد)</h3>
       <button class="modal-close" onclick="closeModal('modal-change-password')">&times;</button>
@@ -1057,7 +1057,7 @@
       <label>تأكيد كلمة المرور الجديدة *</label>
       <input type="password" id="confirm-pwd-input" placeholder="أعد إدخال الباسوورد الجديد">
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-change-password')">إلغاء</button>
       <button class="btn btn-success" onclick="saveNewPassword()"><i class="fa-solid fa-check"></i> حفظ الباسوورد الجديد</button>
     </div>
@@ -1066,7 +1066,7 @@
 
 <!-- Modal Cloud & Backup Info -->
 <div class="modal-overlay" id="modal-backup-info" style="z-index: 1500;">
-  <div class="modal" style="max-width: 520px;">
+  <div class="modal" style="max-width: 32.5rem;">
     <div class="modal-header">
       <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-shield-halved" style="color: var(--success);"></i> أمان ونسخ البيانات (إيميل وجوجل درايف)</h3>
       <button class="modal-close" onclick="closeModal('modal-backup-info')">&times;</button>
@@ -1078,7 +1078,7 @@
       <p style="margin-bottom: 0.8rem; color: var(--amber-fg);">
         ⚠️ النسخة الكاملة تتضمن بيانات النظام وحسابات المستخدمين والأدوار، بما فيها بصمات كلمات المرور المشفرة. احفظ الملف والبريد في مكان آمن ولا تشاركه مع غير المصرح لهم.
       </p>
-      <div style="background: var(--surface-2); padding: 1.2rem; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
+      <div style="background: var(--surface-2); padding: 1.2rem; border-radius: 0.75rem; border: 1px solid var(--border); margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.75rem;">
         <button class="btn btn-primary" data-permission="backups.view" onclick="exportDataBackup()"><i class="fa-solid fa-download"></i> تحميل نسخة احتياطية كاملة (.json)</button>
         <button class="btn btn-accent" data-permission="backups.edit" onclick="sendBackupToEmail()"><i class="fa-solid fa-envelope"></i> إرسال نسخة احتياطية إلى البريد</button>
         <button class="btn btn-outline" data-permission="backups.delete" onclick="document.getElementById('import-file-input').click()"><i class="fa-solid fa-upload"></i> استرجاع نسخة احتياطية سابقة من ملف</button>
@@ -1121,7 +1121,7 @@
       <input type="number" id="edit-course-instructor-percentage" min="0" max="100" step="0.01">
       <small style="color: var(--text-muted);">نسبة السنتر تُحسب تلقائياً كباقي المبلغ.</small>
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-edit-course')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveEditedCourse()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
     </div>
@@ -1155,7 +1155,7 @@
       <label for="new-stu-paid-method">طريقة الدفع المقدم</label>
       <select id="new-stu-paid-method"><option value="cash">نقداً</option><option value="transfer">تحويل</option></select>
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-add-student')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveNewStudentToCurrentCourse()">حفظ الطالب</button>
     </div>
@@ -1198,7 +1198,7 @@
       <label>ملاحظات أو إضافات</label>
       <input type="text" id="edit-ws-extra">
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-edit-workspace')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveEditedWorkspaceEntry()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
     </div>
@@ -1229,7 +1229,7 @@
       <label for="pay-method-input">طريقة الدفع *</label>
       <select id="pay-method-input"><option value="cash">نقداً</option><option value="transfer">تحويل</option></select>
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-pay-course')">إلغاء</button>
       <button class="btn btn-success" onclick="confirmPaymentCourse()">تأكيد واستلام المبلغ</button>
     </div>
@@ -1268,7 +1268,7 @@
       <input type="number" id="new-course-instructor-percentage" min="0" max="100" step="0.01">
       <small style="color: var(--text-muted);">تُقترح النسبة حسب قواعد التقسيم الحالية، ويمكنك تعديلها.</small>
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-add-course')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveNewCourse()">إضافة المادة</button>
     </div>
@@ -1306,36 +1306,36 @@
       <label>ملاحظات أو إضافات (مشروبات / سناك)</label>
       <input type="text" id="ws-new-extra" placeholder="مثال: قهوة + كانز">
     </div>
-    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-add-workspace')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveNewWorkspaceEntry()">تسجيل الدخول</button>
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=6"></script>
-<script src="/js/modules/permissions.js?v=6"></script>
-<script src="/js/modules/utils.js?v=6"></script>
-<script src="/js/modules/data.js?v=6"></script>
-<script src="/js/modules/auth.js?v=6"></script>
-<script src="/js/modules/admin.js?v=6"></script>
-<script src="/js/modules/navigation.js?v=6"></script>
-<script src="/js/modules/charts.js?v=6"></script>
-<script src="/js/modules/dashboard.js?v=6"></script>
-<script src="/js/modules/allocation.js?v=6"></script>
-<script src="/js/modules/daily.js?v=6"></script>
-<script src="/js/modules/courses.js?v=6"></script>
-<script src="/js/modules/students.js?v=6"></script>
-<script src="/js/modules/payments.js?v=6"></script>
-<script src="/js/modules/professors.js?v=6"></script>
-<script src="/js/modules/workspace.js?v=6"></script>
-<script src="/js/modules/expenses.js?v=6"></script>
-<script src="/js/modules/closing.js?v=6"></script>
-<script src="/js/modules/backup.js?v=6"></script>
-<script src="/js/modules/print.js?v=6"></script>
-<script src="/js/modules/trash.js?v=6"></script>
-<script src="/js/modules/audit.js?v=6"></script>
-<script src="/js/modules/ai.js?v=6"></script>
-<script src="/js/modules/theme.js?v=6"></script>
-<script src="/js/modules/main.js?v=6"></script>
+<script src="/js/modules/state.js?v=7"></script>
+<script src="/js/modules/permissions.js?v=7"></script>
+<script src="/js/modules/utils.js?v=7"></script>
+<script src="/js/modules/data.js?v=7"></script>
+<script src="/js/modules/auth.js?v=7"></script>
+<script src="/js/modules/admin.js?v=7"></script>
+<script src="/js/modules/navigation.js?v=7"></script>
+<script src="/js/modules/charts.js?v=7"></script>
+<script src="/js/modules/dashboard.js?v=7"></script>
+<script src="/js/modules/allocation.js?v=7"></script>
+<script src="/js/modules/daily.js?v=7"></script>
+<script src="/js/modules/courses.js?v=7"></script>
+<script src="/js/modules/students.js?v=7"></script>
+<script src="/js/modules/payments.js?v=7"></script>
+<script src="/js/modules/professors.js?v=7"></script>
+<script src="/js/modules/workspace.js?v=7"></script>
+<script src="/js/modules/expenses.js?v=7"></script>
+<script src="/js/modules/closing.js?v=7"></script>
+<script src="/js/modules/backup.js?v=7"></script>
+<script src="/js/modules/print.js?v=7"></script>
+<script src="/js/modules/trash.js?v=7"></script>
+<script src="/js/modules/audit.js?v=7"></script>
+<script src="/js/modules/ai.js?v=7"></script>
+<script src="/js/modules/theme.js?v=7"></script>
+<script src="/js/modules/main.js?v=7"></script>
 </body>
 </html>
