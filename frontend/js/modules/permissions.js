@@ -4,6 +4,7 @@
 const PERMISSION_LABELS = {
   "data.view": "عرض بيانات النظام",
   "audit.view": "عرض سجل التغييرات",
+  "ai.use": "استخدام تحليلات الذكاء الاصطناعي",
   "courses.manage": "إدارة المواد والكورسات",
   "courses.view": "عرض المواد والكورسات",
   "courses.edit": "تعديل المواد والكورسات",
@@ -72,7 +73,8 @@ const TAB_PERMISSIONS = {
   admin: "users.view",
   paymentHistory: "payments.view",
   trash: "data.view",
-  audit: "audit.view"
+  audit: "audit.view",
+  ai: "ai.use"
 };
 
 const DATA_VIEW_REQUIRED_MODULES = new Set([

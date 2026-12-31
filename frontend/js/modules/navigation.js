@@ -19,7 +19,7 @@ function switchTab(tabId) {
   const activeSec = document.getElementById('tab-' + tabId);
   if (activeSec) activeSec.style.display = 'block';
 
-  const tabs = ['dashboard', 'daily', 'courses', 'allocation', 'students', 'professors', 'workspace', 'expenses', 'closing', 'admin', 'paymentHistory', 'trash', 'audit'];
+  const tabs = ['dashboard', 'daily', 'courses', 'allocation', 'students', 'professors', 'workspace', 'expenses', 'closing', 'admin', 'paymentHistory', 'trash', 'audit', 'ai'];
   const idx = tabs.indexOf(tabId);
   if (idx !== -1) {
     if (document.querySelectorAll('.nav-item')[idx]) document.querySelectorAll('.nav-item')[idx].classList.add('active');
@@ -50,4 +50,5 @@ function switchTab(tabId) {
   if (tabId === 'paymentHistory') renderPaymentHistory();
   if (tabId === 'trash') loadTrash();
   if (tabId === 'audit') loadAudit(true);
+  if (tabId === 'ai') renderAiPage();
 }

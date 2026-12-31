@@ -3,7 +3,7 @@
 const ACTION_LABELS = {
   create: 'إضافة', update: 'تعديل', delete: 'حذف', restore: 'استرجاع', login: 'تسجيل دخول',
   login_failed: 'محاولة دخول فاشلة', logout: 'تسجيل خروج', password_change: 'تغيير كلمة المرور',
-  setup: 'إنشاء الحساب الأول', export: 'تصدير نسخة', email: 'إرسال نسخة بالبريد'
+  setup: 'إنشاء الحساب الأول', query: 'استعلام ذكاء اصطناعي', export: 'تصدير نسخة', email: 'إرسال نسخة بالبريد'
 };
 const ACTION_BADGES = {
   create: 'badge-success', update: 'badge-warning', delete: 'badge-danger', restore: 'badge-primary',

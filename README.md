@@ -55,6 +55,21 @@ edit-student dialog; room and owner rename; closings (undo a distribution, reope
 Cancelled payments stay on record, are struck through, and never count in totals. Edits that touch a
 closed period or a future date ask for confirmation first.
 
+## Expense categories
+`expenseCategories` is a managed list (dropdown + *Manage categories* dialog). The server rejects any expense whose
+category is not in the list; renaming a category updates its expenses; only unused categories can be deleted (soft).
+Legacy free-text types are folded into the list on first load.
+
+## AI insights (bring your own AI account)
+*AI insights* page (`js/modules/ai.js`, permission `ai.use`, admin-level roles). The user picks Claude, ChatGPT or
+Copilot (Azure OpenAI) and pastes **their own API key**; the browser calls the provider directly, so the key and the
+answer never touch this server (key kept in `sessionStorage`, or `localStorage` if the user opts in).
+- Default payload = anonymous aggregates only. Student names/phones are sent only if the user ticks an explicit box;
+  a *Preview* button shows exactly what leaves the browser; a consent prompt appears once per session.
+- `POST /api/ai/log` records provider, model, scope and size in the change log (client-reported; no question/answer/key).
+- CSP `connect-src` allows only `api.anthropic.com`, `api.openai.com` and Azure OpenAI hosts.
+- Microsoft 365 Copilot and GitHub Copilot expose no public chat API; "Copilot" here means Azure OpenAI.
+
 ## Deployment (Render)
 `render.yaml` is unchanged: `python backend/server.py`, health check `/api/auth/session`,
 disk mounted at `/var/data`. Pushes to `main` auto-deploy.

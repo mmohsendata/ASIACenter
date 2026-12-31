@@ -14,7 +14,9 @@ CONTENT_SECURITY_POLICY = "; ".join((
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
     "img-src 'self' data:",
-    "connect-src 'self'",
+    # AI insights: the browser talks to the provider the user chose, with the user's own key.
+    "connect-src 'self' https://api.anthropic.com https://api.openai.com "
+    "https://*.openai.azure.com https://*.cognitiveservices.azure.com https://*.services.ai.azure.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

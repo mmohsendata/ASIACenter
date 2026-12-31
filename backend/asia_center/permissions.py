@@ -2,6 +2,7 @@
 PERMISSIONS = {
     "data.view",
     "audit.view",
+    "ai.use",
     "courses.manage",
     "courses.read", "courses.edit", "courses.delete",
     "allocations.manage",
@@ -39,6 +40,7 @@ def role_permissions(store, user):
     permissions = granted_permissions.copy()
     if "users.view" in granted_permissions or "users.manage" in granted_permissions:
         permissions.add("audit.view")  # the change log is an administrator-level view
+        permissions.add("ai.use")      # so is sending center data to a third-party AI provider
     for module in ROLE_MODULES:
         legacy = f"{module}.manage"
         if legacy in permissions:

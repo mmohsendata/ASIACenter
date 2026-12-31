@@ -851,3 +851,16 @@ tr:hover { background: var(--surface-2); }
 .expense-category-chip strong { font-size: .88rem; }
 .expense-category-chip span { font-size: .76rem; color: var(--text-muted); }
 .expense-category-chip:hover { border-color: var(--primary-light); }
+
+
+/* AI insights */
+.ai-preview { max-height: 260px; overflow: auto; direction: ltr; text-align: left; white-space: pre-wrap; padding: .8rem;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; font-size: .78rem; margin-bottom: 1rem; }
+.ai-answers { display: grid; gap: .8rem; margin-top: 1.2rem; }
+.ai-message { padding: .9rem 1.1rem; border-radius: 14px; border: 1px solid var(--border); line-height: 1.8; }
+.ai-user { background: var(--blue-bg); }
+.ai-assistant { background: var(--surface-2); }
+.ai-message h4 { margin: .6rem 0 .3rem; }
+.ai-message ul { padding-inline-start: 1.3rem; margin: .3rem 0; }
+.ai-message code { background: var(--surface-3); padding: 0 .3rem; border-radius: 4px; }
+.payment-history-filters input[type="checkbox"], .box input[type="checkbox"] { width: auto; min-height: 0; flex: 0 0 auto; }

@@ -3,7 +3,7 @@
 const ENTITY_LABELS = {
   course: 'مادة', student: 'طالب', session: 'حصة مدفوعة', attendance: 'حضور', payment: 'دفعة',
   expense: 'مصروف', workspace: 'ورك سبيس', owner: 'مالك', closing: 'إقفال', allocation: 'تخصيص قاعة',
-  room: 'قاعة', expenseCategory: 'تصنيف مصروف', user: 'مستخدم', role: 'دور', auth: 'دخول', backup: 'نسخة احتياطية'
+  room: 'قاعة', ai: 'ذكاء اصطناعي', expenseCategory: 'تصنيف مصروف', user: 'مستخدم', role: 'دور', auth: 'دخول', backup: 'نسخة احتياطية'
 };
 
 let trashItems = [];

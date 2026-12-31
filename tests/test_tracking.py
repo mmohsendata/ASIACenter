@@ -257,6 +257,20 @@ class TestTracking(ServerCase):
         # a payload missing core collections is never read as "delete everything"
         self.assertEqual(c.post("/api/data", {"expenseCategories": []})[0], 400)
 
+    def test_08e_ai_usage_log_is_admin_only_and_validated(self):
+        admin = self.login()
+        body = {"provider": "anthropic", "scope": "aggregated", "model": "m", "payloadChars": 1234}
+        self.assertEqual(admin.post("/api/ai/log", body)[0], 200)
+        self.assertEqual(admin.post("/api/ai/log", dict(body, provider="evil"))[0], 400)
+        entry = self.audit(admin, entity="ai")["entries"][0]
+        self.assertEqual((entry["user"], entry["label"]), ("admin", "anthropic"))
+        self.assertNotIn("key", json.dumps(entry).lower().replace("payloadchars", ""))
+        self.assertEqual(self.login("plain").post("/api/ai/log", body)[0], 403)
+        # the CSP lets the page reach only the AI providers we support
+        csp = admin.get("/")[2].getheader("Content-Security-Policy")
+        self.assertIn("https://api.anthropic.com", csp)
+        self.assertNotIn("script-src 'self' 'unsafe-inline' https", csp)
+
     def test_09_full_restore_keeps_a_snapshot(self):
         c = self.login()
         _, backup, _ = c.get("/api/data/export")
