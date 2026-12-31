@@ -73,8 +73,23 @@
             <option value="partial">مسدد جزئياً</option>
             <option value="unpaid">غير مسدد</option>
           </select></label>
+          <label><span>المادة / الكورس</span><select id="dashboard-course" class="form-control" onchange="renderDashboard()"><option value="">كل المواد</option></select></label>
+          <label><span>طريقة الدفع</span><select id="dashboard-method" class="form-control" onchange="renderDashboard()">
+            <option value="">كل طرق الدفع</option>
+            <option value="cash">نقداً</option>
+            <option value="transfer">تحويل</option>
+          </select></label>
+          <label><span>نوع المصروف</span><select id="dashboard-expense-category" class="form-control" onchange="renderDashboard()"><option value="">كل أنواع المصروفات</option></select></label>
+          <div class="dashboard-mode-toggle" aria-label="طريقة التفاعل بين الرسوم">
+            <span>تفاعل الرسوم</span>
+            <button type="button" class="active" data-dashboard-mode="filter" onclick="setDashboardMode('filter')"><i class="fa-solid fa-filter"></i> تصفية</button>
+            <button type="button" data-dashboard-mode="highlight" onclick="setDashboardMode('highlight')"><i class="fa-solid fa-highlighter"></i> تمييز</button>
+          </div>
+          <button class="btn btn-outline dashboard-clear-filters" onclick="clearDashboardFilters()"><i class="fa-solid fa-rotate-left"></i> مسح الفلاتر</button>
           <button class="btn btn-accent" onclick="setDashboardThisMonth()"><i class="fa-solid fa-calendar-days"></i> هذا الشهر</button>
         </div>
+
+        <div id="dashboard-active-filters" class="dashboard-active-filters"></div>
       </div>
       <div class="box">
         <div class="box-header"><div class="box-title"><i class="fa-solid fa-list-check" style="color:#2563eb;"></i> تفصيل النظرة العامة</div></div>
@@ -98,9 +113,9 @@
     <div class="stats-grid">
       <div class="stat-card"><div class="stat-info"><h4>المواد والكورسات</h4><div class="stat-val" id="dashboard-courses">0</div></div><div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fa-solid fa-book-open"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>تسجيلات الطلاب</h4><div class="stat-val" id="dashboard-enrollments">0</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-user-graduate"></i></div></div>
-      <div class="stat-card"><div class="stat-info"><h4>سجلات الحضور بالفترة</h4><div class="stat-val" id="dashboard-attendance">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-user-check"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><h4>سجلات الحضور بالفترة</h4><div class="stat-val" id="dashboard-attendance">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-user-check"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>دفعات الكورسات بالفترة</h4><div class="stat-val" id="dashboard-course-payments">0 ج.م</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-file-invoice-dollar"></i></div></div>
-      <div class="stat-card"><div class="stat-info"><h4>دخل حصص الطلاب بالفترة</h4><div class="stat-val" id="dashboard-session-income">0 ج.م</div></div><div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-money-bill-wave"></i></div></div>
+      <div class="stat-card"><div class="stat-info"><h4>دخل حصص الطلاب بالفترة</h4><div class="stat-val" id="dashboard-session-income">0 ج.م</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-money-bill-wave"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>دخل الورك سبيس بالفترة</h4><div class="stat-val" id="dashboard-workspace-income">0 ج.م</div></div><div class="stat-icon" style="background:#f3e8ff;color:#9333ea;"><i class="fa-solid fa-laptop-code"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>المصروفات بالفترة</h4><div class="stat-val" id="dashboard-expenses">0 ج.م</div></div><div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="fa-solid fa-receipt"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>صافي النتيجة بالفترة</h4><div class="stat-val" id="dashboard-net">0 ج.م</div></div><div class="stat-icon" style="background:#dbeafe;color:#2563eb;"><i class="fa-solid fa-chart-pie"></i></div></div>
@@ -123,6 +138,7 @@
       <div class="box dashboard-chart-card dashboard-chart-wide">
         <div class="dashboard-chart-header"><div><h3>أفضل المواد من حيث التسجيلات</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div>
         <canvas id="dashboard-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas>
+        <div id="dashboard-course-filter-buttons" class="dashboard-cross-filter-buttons"></div>
       </div>
     </div>
     </div>
@@ -133,7 +149,7 @@
         <div class="stat-card"><div class="stat-info"><h4>دفعات الكورسات</h4><div class="stat-val" id="finance-course-payments">0 ج.م</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-file-invoice-dollar"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>حصة المعيدين</h4><div class="stat-val" id="finance-instructor-share">0 ج.م</div></div><div class="stat-icon" style="background:#fff7ed;color:#ea580c;"><i class="fa-solid fa-chalkboard-user"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>حصة المركز من الكورسات</h4><div class="stat-val" id="finance-course-center-income">0 ج.م</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-building-columns"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><h4>دخل حصص الطلاب</h4><div class="stat-val" id="finance-session-income">0 ج.م</div></div><div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-money-bill-wave"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><h4>دخل حصص الطلاب</h4><div class="stat-val" id="finance-session-income">0 ج.م</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-money-bill-wave"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>دخل الورك سبيس</h4><div class="stat-val" id="finance-workspace-income">0 ج.م</div></div><div class="stat-icon" style="background:#f3e8ff;color:#9333ea;"><i class="fa-solid fa-laptop-code"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>إجمالي دخل المركز</h4><div class="stat-val" id="finance-total-center-income">0 ج.م</div></div><div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fa-solid fa-vault"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>المصروفات</h4><div class="stat-val" id="finance-expenses">0 ج.م</div></div><div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="fa-solid fa-receipt"></i></div></div>
@@ -149,7 +165,7 @@
         <div class="box dashboard-chart-card dashboard-chart-wide"><div class="dashboard-chart-header"><div><h3>اتجاه الإيرادات والمصروفات</h3><p>يومي أو شهري حسب طول الفترة</p></div><i class="fa-solid fa-wave-square"></i></div><canvas id="finance-trend-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
         <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>مصروفات حسب النوع</h3><p>توزيع المصروفات بالفترة</p></div><i class="fa-solid fa-receipt"></i></div><canvas id="finance-expense-chart" class="dashboard-chart"></canvas><div id="finance-expense-legend" class="dashboard-chart-legend"></div></div>
         <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>نقداً مقابل التحويل</h3><p>دفعات الكورسات والحصص بالفترة</p></div><i class="fa-solid fa-money-bill-transfer"></i></div><canvas id="finance-method-chart" class="dashboard-chart"></canvas><div id="finance-method-legend" class="dashboard-chart-legend"></div></div>
-        <div class="box dashboard-chart-card dashboard-chart-wide"><div class="dashboard-chart-header"><div><h3>أعلى المواد في تحصيل الكورسات</h3><p>إجمالي التحصيلات لكل مادة بالفترة</p></div><i class="fa-solid fa-trophy"></i></div><canvas id="finance-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
+        <div class="box dashboard-chart-card dashboard-chart-wide"><div class="dashboard-chart-header"><div><h3>أعلى المواد في تحصيل الكورسات</h3><p>إجمالي التحصيلات لكل مادة بالفترة</p></div><i class="fa-solid fa-trophy"></i></div><canvas id="finance-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="finance-course-filter-buttons" class="dashboard-cross-filter-buttons"></div></div>
       </div>
       <div class="box">
         <div class="box-header"><div class="box-title"><i class="fa-solid fa-magnifying-glass-chart" style="color:#2563eb;"></i> رؤى وتقارير المالية</div></div>
@@ -167,12 +183,12 @@
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-info"><h4>المواد والكورسات</h4><div class="stat-val" id="operations-courses">0</div></div><div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fa-solid fa-book-open"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>التسجيلات</h4><div class="stat-val" id="operations-enrollments">0</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-user-graduate"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><h4>سجلات الحضور</h4><div class="stat-val" id="operations-attendance">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-user-check"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><h4>سجلات الحضور</h4><div class="stat-val" id="operations-attendance">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-user-check"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>سجلات الورك سبيس</h4><div class="stat-val" id="operations-workspace">0</div></div><div class="stat-icon" style="background:#f3e8ff;color:#9333ea;"><i class="fa-solid fa-laptop-code"></i></div></div>
       </div>
       <div class="dashboard-chart-grid">
-        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>أعلى المواد في التسجيل</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div><canvas id="operations-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
-        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>حالة سداد التسجيلات</h3><p>توزيع حالات السداد الحالية</p></div><i class="fa-solid fa-user-check"></i></div><canvas id="operations-status-chart" class="dashboard-chart"></canvas><div id="operations-status-legend" class="dashboard-chart-legend"></div></div>
+        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>أعلى المواد في التسجيل</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div><canvas id="operations-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="operations-course-filter-buttons" class="dashboard-cross-filter-buttons"></div></div>
+        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>حالة سداد التسجيلات</h3><p>توزيع حالات السداد الحالية</p></div><i class="fa-solid fa-user-check"></i></div><canvas id="operations-status-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="operations-status-legend" class="dashboard-chart-legend"></div></div>
         <div class="box dashboard-chart-card dashboard-chart-wide"><div class="dashboard-chart-header"><div><h3>الحضور والحصص المدفوعة</h3><p>اتجاه النشاط التشغيلي خلال الفترة</p></div><i class="fa-solid fa-calendar-check"></i></div><canvas id="operations-attendance-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
       </div>
     </div>
@@ -182,12 +198,12 @@
       <div class="stats-grid">
         <div class="stat-card"><div class="stat-info"><h4>إجمالي التسجيلات</h4><div class="stat-val" id="students-total">0</div></div><div class="stat-icon" style="background:#eff6ff;color:#2563eb;"><i class="fa-solid fa-users"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>مسدد بالكامل</h4><div class="stat-val" id="students-paid">0</div></div><div class="stat-icon" style="background:#dcfce7;color:#16a34a;"><i class="fa-solid fa-circle-check"></i></div></div>
-        <div class="stat-card"><div class="stat-info"><h4>مسدد جزئياً</h4><div class="stat-val" id="students-partial">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-circle-half-stroke"></i></div></div>
+        <div class="stat-card"><div class="stat-info"><h4>مسدد جزئياً</h4><div class="stat-val" id="students-partial">0</div></div><div class="stat-icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-circle-half-stroke"></i></div></div>
         <div class="stat-card"><div class="stat-info"><h4>غير مسدد</h4><div class="stat-val" id="students-unpaid">0</div></div><div class="stat-icon" style="background:#fee2e2;color:#dc2626;"><i class="fa-solid fa-circle-xmark"></i></div></div>
       </div>
       <div class="dashboard-chart-grid">
-        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>توزيع حالات السداد</h3><p>جميع التسجيلات الحالية</p></div><i class="fa-solid fa-chart-pie"></i></div><canvas id="students-status-chart" class="dashboard-chart"></canvas><div id="students-status-legend" class="dashboard-chart-legend"></div></div>
-        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>أعلى المواد في التسجيل</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div><canvas id="students-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas></div>
+        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>توزيع حالات السداد</h3><p>جميع التسجيلات الحالية</p></div><i class="fa-solid fa-chart-pie"></i></div><canvas id="students-status-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="students-status-legend" class="dashboard-chart-legend"></div></div>
+        <div class="box dashboard-chart-card"><div class="dashboard-chart-header"><div><h3>أعلى المواد في التسجيل</h3><p>أعلى 5 مواد حسب عدد الطلاب</p></div><i class="fa-solid fa-ranking-star"></i></div><canvas id="students-courses-chart" class="dashboard-chart dashboard-chart-tall"></canvas><div id="students-course-filter-buttons" class="dashboard-cross-filter-buttons"></div></div>
       </div>
     </div>
 
