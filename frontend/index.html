@@ -45,22 +45,23 @@
   </div>
 </header>
 
-<div class="nav-bar">
-  <div class="nav-item" data-page-permission="data.view" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-line"></i> لوحة التحكم</div>
-  <div class="nav-item active" data-page-permission="data.view" onclick="switchTab('daily')"><i class="fa-solid fa-calendar-day"></i> تصفية دخل اليوم</div>
-  <div class="nav-item" data-page-permission="courses.view,students.view,attendance.view,payments.view" onclick="switchTab('courses')"><i class="fa-solid fa-book-open"></i> إدارة المواد والحصص</div>
-  <div class="nav-item" data-page-permission="allocations.view" onclick="switchTab('allocation')"><i class="fa-solid fa-table-cells"></i> توزيع القاعات والجداول</div>
-  <div class="nav-item" data-page-permission="students.view" onclick="switchTab('students')"><i class="fa-solid fa-users"></i> بحث وشيت الطلاب</div>
-  <div class="nav-item" data-page-permission="courses.view" onclick="switchTab('professors')"><i class="fa-solid fa-calculator"></i> حسابات المعيدين ونسبة السنتر</div>
-  <div class="nav-item" data-page-permission="workspace.view" onclick="switchTab('workspace')"><i class="fa-solid fa-laptop-code"></i> شيت الورك سبيس</div>
-  <div class="nav-item" data-page-permission="expenses.view" onclick="switchTab('expenses')"><i class="fa-solid fa-receipt"></i> المصروفات</div>
-  <div class="nav-item" data-page-permission="closing.view" onclick="switchTab('closing')"><i class="fa-solid fa-chart-pie"></i> الأرباح والإقفال</div>
-  <div class="nav-item" data-permission="users.view" onclick="switchTab('admin')"><i class="fa-solid fa-user-shield"></i> إدارة المستخدمين</div>
-  <div class="nav-item" data-page-permission="payments.view" onclick="switchTab('paymentHistory')"><i class="fa-solid fa-money-bill-transfer"></i> سجل المدفوعات</div>
-  <div class="nav-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i> المحذوفات</div>
-  <div class="nav-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i> سجل التغييرات</div>
-  <div class="nav-item" data-permission="ai.use" onclick="switchTab('ai')"><i class="fa-solid fa-wand-magic-sparkles"></i> تحليلات الذكاء الاصطناعي</div>
-</div>
+<nav class="nav-bar" id="side-nav" aria-label="القائمة الرئيسية">
+  <button type="button" class="nav-toggle" id="nav-toggle" onclick="toggleSidebar()" aria-expanded="true" aria-controls="side-nav" title="طي القائمة"><i class="fa-solid fa-angles-right"></i><span class="nav-label">طي القائمة</span></button>
+  <div class="nav-item" data-page-permission="data.view" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-line"></i><span class="nav-label">لوحة التحكم</span></div>
+  <div class="nav-item active" data-page-permission="data.view" onclick="switchTab('daily')"><i class="fa-solid fa-calendar-day"></i><span class="nav-label">تصفية دخل اليوم</span></div>
+  <div class="nav-item" data-page-permission="courses.view,students.view,attendance.view,payments.view" onclick="switchTab('courses')"><i class="fa-solid fa-book-open"></i><span class="nav-label">إدارة المواد والحصص</span></div>
+  <div class="nav-item" data-page-permission="allocations.view" onclick="switchTab('allocation')"><i class="fa-solid fa-table-cells"></i><span class="nav-label">توزيع القاعات والجداول</span></div>
+  <div class="nav-item" data-page-permission="students.view" onclick="switchTab('students')"><i class="fa-solid fa-users"></i><span class="nav-label">بحث وشيت الطلاب</span></div>
+  <div class="nav-item" data-page-permission="courses.view" onclick="switchTab('professors')"><i class="fa-solid fa-calculator"></i><span class="nav-label">حسابات المعيدين ونسبة السنتر</span></div>
+  <div class="nav-item" data-page-permission="workspace.view" onclick="switchTab('workspace')"><i class="fa-solid fa-laptop-code"></i><span class="nav-label">شيت الورك سبيس</span></div>
+  <div class="nav-item" data-page-permission="expenses.view" onclick="switchTab('expenses')"><i class="fa-solid fa-receipt"></i><span class="nav-label">المصروفات</span></div>
+  <div class="nav-item" data-page-permission="closing.view" onclick="switchTab('closing')"><i class="fa-solid fa-chart-pie"></i><span class="nav-label">الأرباح والإقفال</span></div>
+  <div class="nav-item" data-permission="users.view" onclick="switchTab('admin')"><i class="fa-solid fa-user-shield"></i><span class="nav-label">إدارة المستخدمين</span></div>
+  <div class="nav-item" data-page-permission="payments.view" onclick="switchTab('paymentHistory')"><i class="fa-solid fa-money-bill-transfer"></i><span class="nav-label">سجل المدفوعات</span></div>
+  <div class="nav-item" data-page-permission="data.view" onclick="switchTab('trash')"><i class="fa-solid fa-trash-can-arrow-up"></i><span class="nav-label">المحذوفات</span></div>
+  <div class="nav-item" data-permission="audit.view" onclick="switchTab('audit')"><i class="fa-solid fa-clock-rotate-left"></i><span class="nav-label">سجل التغييرات</span></div>
+  <div class="nav-item" data-permission="ai.use" onclick="switchTab('ai')"><i class="fa-solid fa-wand-magic-sparkles"></i><span class="nav-label">تحليلات الذكاء الاصطناعي</span></div>
+</nav>
 
 <div class="container">
 
@@ -1311,30 +1312,30 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=5"></script>
-<script src="/js/modules/permissions.js?v=5"></script>
-<script src="/js/modules/utils.js?v=5"></script>
-<script src="/js/modules/data.js?v=5"></script>
-<script src="/js/modules/auth.js?v=5"></script>
-<script src="/js/modules/admin.js?v=5"></script>
-<script src="/js/modules/navigation.js?v=5"></script>
-<script src="/js/modules/charts.js?v=5"></script>
-<script src="/js/modules/dashboard.js?v=5"></script>
-<script src="/js/modules/allocation.js?v=5"></script>
-<script src="/js/modules/daily.js?v=5"></script>
-<script src="/js/modules/courses.js?v=5"></script>
-<script src="/js/modules/students.js?v=5"></script>
-<script src="/js/modules/payments.js?v=5"></script>
-<script src="/js/modules/professors.js?v=5"></script>
-<script src="/js/modules/workspace.js?v=5"></script>
-<script src="/js/modules/expenses.js?v=5"></script>
-<script src="/js/modules/closing.js?v=5"></script>
-<script src="/js/modules/backup.js?v=5"></script>
-<script src="/js/modules/print.js?v=5"></script>
-<script src="/js/modules/trash.js?v=5"></script>
-<script src="/js/modules/audit.js?v=5"></script>
-<script src="/js/modules/ai.js?v=5"></script>
-<script src="/js/modules/theme.js?v=5"></script>
-<script src="/js/modules/main.js?v=5"></script>
+<script src="/js/modules/state.js?v=6"></script>
+<script src="/js/modules/permissions.js?v=6"></script>
+<script src="/js/modules/utils.js?v=6"></script>
+<script src="/js/modules/data.js?v=6"></script>
+<script src="/js/modules/auth.js?v=6"></script>
+<script src="/js/modules/admin.js?v=6"></script>
+<script src="/js/modules/navigation.js?v=6"></script>
+<script src="/js/modules/charts.js?v=6"></script>
+<script src="/js/modules/dashboard.js?v=6"></script>
+<script src="/js/modules/allocation.js?v=6"></script>
+<script src="/js/modules/daily.js?v=6"></script>
+<script src="/js/modules/courses.js?v=6"></script>
+<script src="/js/modules/students.js?v=6"></script>
+<script src="/js/modules/payments.js?v=6"></script>
+<script src="/js/modules/professors.js?v=6"></script>
+<script src="/js/modules/workspace.js?v=6"></script>
+<script src="/js/modules/expenses.js?v=6"></script>
+<script src="/js/modules/closing.js?v=6"></script>
+<script src="/js/modules/backup.js?v=6"></script>
+<script src="/js/modules/print.js?v=6"></script>
+<script src="/js/modules/trash.js?v=6"></script>
+<script src="/js/modules/audit.js?v=6"></script>
+<script src="/js/modules/ai.js?v=6"></script>
+<script src="/js/modules/theme.js?v=6"></script>
+<script src="/js/modules/main.js?v=6"></script>
 </body>
 </html>

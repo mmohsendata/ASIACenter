@@ -52,3 +52,36 @@ function switchTab(tabId) {
   if (tabId === 'audit') loadAudit(true);
   if (tabId === 'ai') renderAiPage();
 }
+
+
+// Sidebar expand / collapse (remembered between visits).
+function setSidebarCollapsed(collapsed) {
+  const root = document.documentElement;
+  if (collapsed) root.setAttribute('data-sidebar', 'collapsed'); else root.removeAttribute('data-sidebar');
+  try { localStorage.setItem('asia-sidebar', collapsed ? 'collapsed' : 'expanded'); } catch (e) { /* ignore */ }
+  const button = document.getElementById('nav-toggle');
+  if (button) {
+    const label = collapsed ? 'توسيع القائمة' : 'طي القائمة';
+    button.setAttribute('aria-expanded', String(!collapsed));
+    button.title = label;
+    const text = button.querySelector('.nav-label');
+    if (text) text.textContent = label;
+    const icon = button.querySelector('i');
+    if (icon) icon.className = collapsed ? 'fa-solid fa-angles-left' : 'fa-solid fa-angles-right';
+  }
+  // Charts are canvas based and need to be measured again at the new width.
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
+}
+
+function toggleSidebar() {
+  setSidebarCollapsed(document.documentElement.getAttribute('data-sidebar') !== 'collapsed');
+}
+
+function initSidebar() {
+  document.querySelectorAll('.nav-item').forEach(item => {
+    const label = item.querySelector('.nav-label');
+    if (label) item.title = label.textContent.trim();
+  });
+  setSidebarCollapsed(document.documentElement.getAttribute('data-sidebar') === 'collapsed');
+}
+document.addEventListener('DOMContentLoaded', initSidebar);

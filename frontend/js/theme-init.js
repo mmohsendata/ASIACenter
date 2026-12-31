@@ -10,3 +10,10 @@
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0a101e' : '#1e3a8a');
 })();
+
+/* Sidebar state is applied before first paint too, so it does not jump. */
+(function () {
+  try {
+    if (localStorage.getItem('asia-sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar', 'collapsed');
+  } catch (e) { /* ignore */ }
+})();

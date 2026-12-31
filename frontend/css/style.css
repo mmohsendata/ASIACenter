@@ -864,3 +864,49 @@ tr:hover { background: var(--surface-2); }
 .ai-message ul { padding-inline-start: 1.3rem; margin: .3rem 0; }
 .ai-message code { background: var(--surface-3); padding: 0 .3rem; border-radius: 4px; }
 .payment-history-filters input[type="checkbox"], .box input[type="checkbox"] { width: auto; min-height: 0; flex: 0 0 auto; }
+
+
+/* ================= Left sidebar navigation (desktop / large tablets) ================= */
+:root { --sidebar-w: 248px; --sidebar-w-collapsed: 68px; }
+html[data-sidebar="collapsed"] { --sidebar-w: var(--sidebar-w-collapsed); }
+
+@media (min-width: 901px) {
+  .nav-bar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: var(--sidebar-w);
+    z-index: 110; flex-direction: column; gap: 2px; padding: .6rem .5rem;
+    overflow-x: hidden; overflow-y: auto;
+    border-bottom: 0; border-right: 1px solid var(--border);
+    transition: width .22s ease;
+  }
+  header, .container { margin-left: var(--sidebar-w); transition: margin-left .22s ease; }
+  .container { max-width: none; margin-right: 0; padding: 0 1.4rem; }
+  .container > section { max-width: 1320px; margin-inline: auto; }
+  .nav-item {
+    border-bottom: 0; border-radius: 10px; padding: .7rem .8rem;
+    font-size: .92rem; overflow: hidden; border-inline-start: 3px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { border-bottom: 0; border-inline-start-color: var(--primary-light); }
+  .nav-item i { flex: 0 0 22px; width: 22px; text-align: center; font-size: 1.05rem; }
+  .nav-label { overflow: hidden; text-overflow: ellipsis; }
+  .nav-toggle {
+    display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: .4rem;
+    padding: .6rem .8rem; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); color: var(--text-muted); cursor: pointer;
+    font: inherit; font-weight: 700; font-size: .85rem; white-space: nowrap; overflow: hidden;
+  }
+  .nav-toggle:hover { color: var(--text); border-color: var(--primary-light); }
+  .nav-toggle i { flex: 0 0 22px; width: 22px; text-align: center; }
+  html[data-sidebar="collapsed"] .nav-label { display: none; }
+  html[data-sidebar="collapsed"] .nav-item,
+  html[data-sidebar="collapsed"] .nav-toggle { justify-content: center; padding-inline: 0; }
+  html[data-sidebar="collapsed"] .nav-item { border-inline-start-color: transparent; }
+  html[data-sidebar="collapsed"] .nav-item.active { background: var(--blue-bg); color: var(--primary-light); }
+}
+@media (max-width: 900px) {
+  .nav-toggle { display: none; }
+  header, .container { margin-left: 0; }
+}
+
+/* Compact the courses table so the actions column stays visible next to the sidebar. */
+#courses-summary-table th, #courses-summary-table td { padding: .75rem .5rem; font-size: .86rem; }
