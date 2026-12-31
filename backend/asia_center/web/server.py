@@ -1,0 +1,92 @@
+"""HTTP transport: dispatches API routes through the router, serves static files otherwise."""
+import json
+from http.server import SimpleHTTPRequestHandler
+from urllib.parse import unquote
+
+from .. import config
+from .http import HttpError, Request, Response, router
+
+# The app uses inline handlers/styles and two CDNs (Google Fonts, cdnjs Font Awesome).
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
+    "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(config.FRONTEND), **kwargs)
+
+    # --- plumbing ---------------------------------------------------------
+    def log_message(self, format, *args):
+        print("[%s] %s" % (self.log_date_time_string(), format % args))
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
+        if self.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip().lower() == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
+        if self.path.split("?", 1)[0].lower().endswith((".html", ".js", ".css")):
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
+        super().end_headers()
+
+    def _send_json(self, payload, status=200, cookie=None):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        if cookie is not None:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(body)
+
+    # --- dispatch ---------------------------------------------------------
+    def _dispatch(self, method):
+        path = unquote(self.path.split("?", 1)[0])
+        request = Request(self, path)
+        if method == "POST" and path.startswith("/api/") and not request.same_origin():
+            self._send_json({"ok": False, "error": "cross-origin request rejected"}, 403)
+            return True
+        match = router.match(method, path)
+        if match is None:
+            return False
+        func, permission = match
+        try:
+            if permission:
+                request.require(permission)
+            result = func(request)
+        except HttpError as exc:
+            self._send_json(exc.payload, exc.status)
+            return True
+        except Exception as exc:  # never leak internals or drop the connection
+            print("Unhandled error on %s %s: %r" % (method, path, exc))
+            self._send_json({"ok": False, "error": "internal error"}, 500)
+            return True
+        if isinstance(result, Response):
+            self._send_json(result.payload, result.status, result.cookie)
+        else:
+            self._send_json(result)
+        return True
+
+    def do_GET(self):
+        if self._dispatch("GET"):
+            return
+        if unquote(self.path.split("?", 1)[0]) in ("/", "/index.html"):
+            self.path = "/index.html"
+        return super().do_GET()
+
+    def do_POST(self):
+        if self._dispatch("POST"):
+            return
+        self.send_error(404, "Not Found")
