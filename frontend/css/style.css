@@ -269,8 +269,8 @@ header {
 .table-responsive > table { min-width: 37.5rem; }
 table { width: 100%; border-collapse: collapse; text-align: right; }
 #courses-summary-table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: 0;
   table-layout: auto;
 }
 #courses-summary-table th { white-space: nowrap; }
@@ -974,3 +974,63 @@ html[data-sidebar="collapsed"] { --sidebar-w: var(--sidebar-w-collapsed); }
 .sys-table { min-width: 0 !important; }
 .sys-grid > * { min-width: 0; }
 .payment-history-hint, .sys-hint, .sys-table td { overflow-wrap: anywhere; }
+
+/* ================= Customizable board ================= */
+.board-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.board-toolbar select { padding: .55rem .8rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 12rem; font: inherit; }
+.board-toolbar .btn.active { background: var(--primary-light); color: #fff; border-color: var(--primary-light); }
+.board-edit-tools { display: contents; }
+.board-grid {
+  --board-row: clamp(3.4rem, 8vh, 5.2rem);
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--board-row); gap: 1rem;
+}
+.bw {
+  position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: .8rem .9rem;
+  box-shadow: 0 2px 8px var(--shadow-color);
+}
+.bw-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+.bw-head h3 { font-size: .98rem; font-weight: 800; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bw-body { flex: 1 1 auto; min-height: 0; position: relative; overflow: auto; }
+.bw-canvas { width: 100%; height: 100%; display: block; }
+.bw-kpi { display: flex; align-items: center; gap: .9rem; height: 100%; }
+.bw-kpi > i { font-size: 1.5rem; color: var(--primary-light); background: var(--blue-bg); width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: .8rem; flex: 0 0 auto; }
+.bw-kpi small { display: block; color: var(--text-muted); font-weight: 700; }
+.bw-kpi strong { font-size: clamp(1.2rem, 2.2vw, 1.8rem); font-weight: 900; color: var(--text-strong); }
+.bw-table { min-width: 0 !important; font-size: .85rem; }
+.bw-table th, .bw-table td { padding: .45rem .6rem; }
+.bw-tools { display: inline-flex; gap: .25rem; }
+.bw-tools button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); border-radius: .5rem; width: 2rem; height: 2rem; cursor: pointer; }
+.bw-tools button:hover { color: var(--text); border-color: var(--primary-light); }
+.bw-tools .danger:hover { color: var(--red-fg); border-color: var(--red-fg); }
+.bw-handle { cursor: grab; touch-action: none; }
+.board-grid.editing .bw { outline: 2px dashed var(--border); outline-offset: -2px; }
+.bw.dragging { opacity: .55; outline-color: var(--primary-light); }
+.bw-resize {
+  position: absolute; left: .3rem; bottom: .3rem; width: 1.8rem; height: 1.8rem; display: grid; place-items: center;
+  cursor: nesw-resize; touch-action: none; color: var(--text-muted); background: var(--surface-2); border-radius: .4rem;
+  font-size: .7rem;
+}
+@media (max-width: 56.25em) {
+  .board-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .bw { grid-column: span 6 !important; }
+  .bw-kpi-wrap, .bw.bw-kpi { grid-column: span 3 !important; }
+}
+@media (max-width: 37.5em) {
+  .bw.bw-kpi { grid-column: span 6 !important; }
+}
+.dashboard-details-box > summary { cursor: pointer; list-style: none; margin: 0; }
+.dashboard-details-box > summary::-webkit-details-marker { display: none; }
+.dashboard-details-box[open] > summary { margin-bottom: 1rem; }
+.dashboard-hero { margin-bottom: 1rem; }
+
+
+/* ================= Page clean-up ================= */
+.box-header .input-group { flex: 1 1 14rem; width: auto; max-width: 20rem; }
+.box-header > div[style*="flex"] { flex: 1 1 auto; justify-content: flex-end; }
+#courses-summary-table td:last-child { min-width: 11rem; }
+#courses-summary-table td:last-child .btn { margin: .15rem; }
+.admin-data-access label { justify-content: flex-start; gap: .8rem; }
+.admin-data-access label > input { order: -1; flex: 0 0 auto; }
+.admin-permission-card select { min-height: 2.4rem; padding: .35rem .6rem; border: 1px solid var(--border); border-radius: .5rem; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--primary-light); }

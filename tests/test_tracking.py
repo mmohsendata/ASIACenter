@@ -328,3 +328,24 @@ class TestSystemStats(ServerCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLayouts(ServerCase):
+    def login(self):
+        c = self.client()
+        c.post("/api/auth/setup", {"username": "admin", "password": PASSWORD})
+        self.assertEqual(c.post("/api/auth/login", {"username": "admin", "password": PASSWORD})[0], 200)
+        return c
+
+    def test_layouts_roundtrip_and_validation(self):
+        self.assertEqual(self.client().get("/api/layouts")[0], 401)
+        c = self.login()
+        self.assertEqual(c.get("/api/layouts")[1]["layouts"], {"current": None, "bookmarks": {}})
+        widget = {"id": "w1", "source": "trend", "type": "line", "title": "اتجاه", "w": 99, "h": 4, "limit": 5}
+        store = {"current": {"widgets": [widget]}, "bookmarks": {"مفضلتي": {"widgets": [widget]}}}
+        self.assertEqual(c.post("/api/layouts", {"layouts": store})[0], 200)
+        saved = c.get("/api/layouts")[1]["layouts"]
+        self.assertEqual(saved["current"]["widgets"][0]["w"], 12)  # clamped
+        self.assertIn("مفضلتي", saved["bookmarks"])
+        self.assertEqual(c.post("/api/layouts", {"layouts": {"current": {"widgets": [{"id": "", "source": "x", "type": "y"}]}}})[0], 400)
+        self.assertEqual(c.post("/api/layouts", {"layouts": "nope"})[0], 400)

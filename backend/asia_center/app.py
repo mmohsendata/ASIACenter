@@ -9,7 +9,7 @@ from . import metrics, watchdog
 from .backup import daily_backup_scheduler
 from .storage import default_data, write_json
 from .web.server import Handler
-from .routes import admin, ai, audit, auth, backup, data, diagnostics, system  # noqa: F401  (importing registers the routes)
+from .routes import admin, ai, audit, auth, backup, data, diagnostics, layouts, system  # noqa: F401  (importing registers the routes)
 
 
 def prepare_storage():

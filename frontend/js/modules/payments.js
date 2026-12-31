@@ -81,7 +81,7 @@ function renderPaymentHistory() {
     if (record.recordedAt) {
       const timestamp = new Date(record.recordedAt);
       if (!Number.isNaN(timestamp.getTime())) {
-        time = timestamp.toLocaleTimeString('ar-EG', {
+        time = timestamp.toLocaleTimeString('ar-EG-u-nu-latn', {
           timeZone: 'Africa/Cairo',
           hour: '2-digit',
           minute: '2-digit'

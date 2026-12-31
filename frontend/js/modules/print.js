@@ -6,7 +6,7 @@ function openPrintCourseSheet() {
   document.getElementById('print-sheet-title').innerText = 'كشف حساب مادة: ' + course.name;
   
   const now = new Date();
-  document.getElementById('print-sheet-date').innerText = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('print-sheet-date').innerText = now.toLocaleDateString('ar-EG-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' });
   document.getElementById('print-sheet-count').innerText = course.students.length;
 
   let totalFee = 0;
@@ -55,7 +55,7 @@ function shareCourseSheetWhatsApp() {
   
   let text = `📋 *كشف حساب مادة: ${course.name}*\n`;
   text += `🏛️ *سنتر آسيا - ASIA CENTER*\n`;
-  text += `📅 التاريخ: ${new Date().toLocaleDateString('ar-EG')}\n`;
+  text += `📅 التاريخ: ${new Date().toLocaleDateString('ar-EG-u-nu-latn')}\n`;
   text += `👥 عدد الطلاب: ${course.students.length}\n`;
   text += `------------------------------------\n`;
 

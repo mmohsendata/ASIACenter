@@ -19,3 +19,5 @@ let dashboardHighlightFilter = null;
 let dashboardHighlightCard = null;
 
 const dashboardChartHitRegions = new Map();
+
+let dashboardSnapshot = null; // figures computed by renderDashboard, shared with the customizable board

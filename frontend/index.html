@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=11">
-<link rel="stylesheet" href="/css/style.css?v=11">
+<link rel="stylesheet" href="/css/theme.css?v=12">
+<link rel="stylesheet" href="/css/style.css?v=12">
 </head>
 <body>
 <header>
@@ -104,26 +104,42 @@
 
         <div id="dashboard-active-filters" class="dashboard-active-filters"></div>
       </div>
-      <div class="box">
-        <div class="box-header"><div class="box-title"><i class="fa-solid fa-list-check" style="color:var(--blue-fg);"></i> تفصيل النظرة العامة</div></div>
+      <details class="box dashboard-details-box">
+        <summary class="box-title"><i class="fa-solid fa-list-check" style="color:var(--blue-fg);"></i> تفصيل النظرة العامة <small class="sys-hint">(اضغط للعرض)</small></summary>
         <div class="table-responsive">
           <table>
             <thead><tr><th>المجال</th><th>العدد / السجلات</th><th>القيمة المالية</th><th>ملاحظة</th></tr></thead>
             <tbody id="dashboard-details"></tbody>
           </table>
         </div>
-      </div>
+      </details>
     </div>
 
     <div class="dashboard-subnav" aria-label="صفحات التحليلات">
-      <button class="dashboard-subnav-item active" data-dashboard-subpage="overview" onclick="dashboardSubtab('overview')"><i class="fa-solid fa-gauge-high"></i> نظرة عامة</button>
+      <button class="dashboard-subnav-item active" data-dashboard-subpage="board" onclick="dashboardSubtab('board')"><i class="fa-solid fa-table-columns"></i> لوحتي</button>
+      <button class="dashboard-subnav-item" data-dashboard-subpage="overview" onclick="dashboardSubtab('overview')"><i class="fa-solid fa-gauge-high"></i> نظرة عامة</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="finance" onclick="dashboardSubtab('finance')"><i class="fa-solid fa-coins"></i> المالية</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="operations" onclick="dashboardSubtab('operations')"><i class="fa-solid fa-gears"></i> العمليات</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="students" onclick="dashboardSubtab('students')"><i class="fa-solid fa-user-graduate"></i> الطلاب والتسجيل</button>
       <button class="dashboard-subnav-item" data-dashboard-subpage="focus" onclick="dashboardSubtab('focus')"><i class="fa-solid fa-bullseye"></i> تركيز</button>
     </div>
 
-    <div id="dashboard-page-overview" class="dashboard-subpage">
+    <div id="dashboard-page-board" class="dashboard-subpage">
+      <div class="board-toolbar">
+        <button type="button" class="btn btn-outline" id="board-edit-toggle" onclick="toggleBoardEdit()"><i class="fa-solid fa-pen-ruler"></i> تعديل اللوحة</button>
+        <span id="board-edit-tools" class="board-edit-tools" hidden>
+          <button type="button" class="btn btn-primary" onclick="openBoardWidget('')"><i class="fa-solid fa-plus"></i> إضافة رسم</button>
+          <button type="button" class="btn btn-outline" onclick="saveBoardBookmark()"><i class="fa-solid fa-bookmark"></i> حفظ كإشارة مرجعية</button>
+          <button type="button" class="btn btn-outline" onclick="resetBoardDefault()"><i class="fa-solid fa-rotate-left"></i> الافتراضي</button>
+        </span>
+        <select id="board-bookmarks" onchange="boardBookmarkPicked()" aria-label="الإشارات المرجعية"></select>
+        <button type="button" class="btn btn-danger" id="board-bookmark-delete" onclick="deleteBoardBookmark()" hidden><i class="fa-solid fa-trash"></i></button>
+        <span id="board-status" class="sys-hint"></span>
+      </div>
+      <div id="board-grid" class="board-grid"></div>
+    </div>
+
+    <div id="dashboard-page-overview" class="dashboard-subpage" style="display:none;">
     <div class="stats-grid">
       <div class="stat-card"><div class="stat-info"><h4>المواد والكورسات</h4><div class="stat-val" id="dashboard-courses">0</div></div><div class="stat-icon" style="background:var(--blue-bg);color:var(--blue-fg);"><i class="fa-solid fa-book-open"></i></div></div>
       <div class="stat-card"><div class="stat-info"><h4>تسجيلات الطلاب</h4><div class="stat-val" id="dashboard-enrollments">0</div></div><div class="stat-icon" style="background:var(--green-bg);color:var(--green-fg);"><i class="fa-solid fa-user-graduate"></i></div></div>
@@ -1142,6 +1158,28 @@
 </div>
 
 <!-- Modal Edit Course -->
+<div class="modal-overlay" id="modal-board-widget">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="board-w-modal-title" style="font-size: 1.15rem; font-weight: 700;">إعدادات الرسم</h3>
+      <button class="modal-close" onclick="closeModal('modal-board-widget')">&times;</button>
+    </div>
+    <input type="hidden" id="board-w-id">
+    <div class="form-group"><label>العنوان (اختياري)</label><input type="text" id="board-w-title" maxlength="80" placeholder="يُستخدم اسم البيانات إن تُرك فارغًا"></div>
+    <div class="form-group"><label>البيانات المعروضة</label><select id="board-w-source" onchange="boardSourceChanged(true)"></select></div>
+    <div class="form-group"><label>نوع الرسم</label><select id="board-w-type"></select></div>
+    <div class="form-group" id="board-w-limit-row"><label>عدد العناصر الظاهرة (الأعلى)</label><input type="number" id="board-w-limit" min="1" max="30"></div>
+    <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <label>العرض (1–12)<input type="number" id="board-w-w" min="2" max="12"></label>
+      <label>الارتفاع (صفوف)<input type="number" id="board-w-h" min="2" max="14"></label>
+    </div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;">
+      <button class="btn btn-outline" type="button" onclick="closeModal('modal-board-widget')">إلغاء</button>
+      <button class="btn btn-primary" type="button" onclick="saveBoardWidget()"><i class="fa-solid fa-check"></i> حفظ</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-edit-course">
   <div class="modal">
     <div class="modal-header">
@@ -1357,32 +1395,33 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=11"></script>
-<script src="/js/modules/permissions.js?v=11"></script>
-<script src="/js/modules/utils.js?v=11"></script>
-<script src="/js/modules/data.js?v=11"></script>
-<script src="/js/modules/auth.js?v=11"></script>
-<script src="/js/modules/admin.js?v=11"></script>
-<script src="/js/modules/navigation.js?v=11"></script>
-<script src="/js/modules/charts.js?v=11"></script>
-<script src="/js/modules/dashboard.js?v=11"></script>
-<script src="/js/modules/focus.js?v=11"></script>
-<script src="/js/modules/allocation.js?v=11"></script>
-<script src="/js/modules/daily.js?v=11"></script>
-<script src="/js/modules/courses.js?v=11"></script>
-<script src="/js/modules/students.js?v=11"></script>
-<script src="/js/modules/payments.js?v=11"></script>
-<script src="/js/modules/professors.js?v=11"></script>
-<script src="/js/modules/workspace.js?v=11"></script>
-<script src="/js/modules/expenses.js?v=11"></script>
-<script src="/js/modules/closing.js?v=11"></script>
-<script src="/js/modules/backup.js?v=11"></script>
-<script src="/js/modules/print.js?v=11"></script>
-<script src="/js/modules/trash.js?v=11"></script>
-<script src="/js/modules/audit.js?v=11"></script>
-<script src="/js/modules/ai.js?v=11"></script>
-<script src="/js/modules/system.js?v=11"></script>
-<script src="/js/modules/theme.js?v=11"></script>
-<script src="/js/modules/main.js?v=11"></script>
+<script src="/js/modules/state.js?v=12"></script>
+<script src="/js/modules/permissions.js?v=12"></script>
+<script src="/js/modules/utils.js?v=12"></script>
+<script src="/js/modules/data.js?v=12"></script>
+<script src="/js/modules/auth.js?v=12"></script>
+<script src="/js/modules/admin.js?v=12"></script>
+<script src="/js/modules/navigation.js?v=12"></script>
+<script src="/js/modules/charts.js?v=12"></script>
+<script src="/js/modules/dashboard.js?v=12"></script>
+<script src="/js/modules/focus.js?v=12"></script>
+<script src="/js/modules/board.js?v=12"></script>
+<script src="/js/modules/allocation.js?v=12"></script>
+<script src="/js/modules/daily.js?v=12"></script>
+<script src="/js/modules/courses.js?v=12"></script>
+<script src="/js/modules/students.js?v=12"></script>
+<script src="/js/modules/payments.js?v=12"></script>
+<script src="/js/modules/professors.js?v=12"></script>
+<script src="/js/modules/workspace.js?v=12"></script>
+<script src="/js/modules/expenses.js?v=12"></script>
+<script src="/js/modules/closing.js?v=12"></script>
+<script src="/js/modules/backup.js?v=12"></script>
+<script src="/js/modules/print.js?v=12"></script>
+<script src="/js/modules/trash.js?v=12"></script>
+<script src="/js/modules/audit.js?v=12"></script>
+<script src="/js/modules/ai.js?v=12"></script>
+<script src="/js/modules/system.js?v=12"></script>
+<script src="/js/modules/theme.js?v=12"></script>
+<script src="/js/modules/main.js?v=12"></script>
 </body>
 </html>

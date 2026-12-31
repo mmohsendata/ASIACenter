@@ -87,7 +87,7 @@ function bindDashboardChartTooltip(canvas) {
         const distance = Math.hypot(dx, dy);
         let angle = Math.atan2(dy, dx);
         if (angle < -Math.PI / 2) angle += Math.PI * 2;
-        if (distance >= region.radius * .58 && distance <= region.radius &&
+        if (distance >= region.radius * (region.inner ?? .58) && distance <= region.radius &&
             angle >= region.start && angle <= region.end) hit = region;
       }
     }

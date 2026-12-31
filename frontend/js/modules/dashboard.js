@@ -366,7 +366,12 @@ function renderDashboard() {
   document.querySelectorAll('.dashboard-chart-card').forEach(card =>
     card.classList.toggle('dashboard-highlight-active',
       dashboardMode === 'highlight' && dashboardHighlightCard && card.contains(document.getElementById(dashboardHighlightCard))));
+  dashboardSnapshot = {
+    courses, enrollments, status, from, to, attendanceCount, workspaceCount, statusCounts, coursePayments,
+    fm: financeMetrics, courseCount: courses.length
+  };
   drawDashboardCharts(courses, enrollments, status, from, to, coursePayments, sessionIncome, workspaceIncome, expenses, financeMetrics);
+  if (typeof renderBoard === 'function') renderBoard();
 }
 
 function buildDashboardTrend(from, to, status) {
