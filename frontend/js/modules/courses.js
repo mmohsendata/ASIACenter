@@ -273,6 +273,7 @@ function confirmPaymentCourse() {
     return;
   }
   const s = db.courses[currentCourseIndex].students[sIdx];
+  if (!confirmUnusualDate(date)) return;
   s.paid = (s.paid || 0) + amt;
 
   if (!db.dailyPayments) db.dailyPayments = [];
@@ -340,6 +341,10 @@ function saveNewStudentToCurrentCourse() {
     alert('يرجى إدخال اسم الطالب وسعر ومبلغ مدفوع صحيحين');
     return;
   }
+
+  const duplicate = db.courses[currentCourseIndex].students.find(x => x.name.trim().toLowerCase() === name.toLowerCase());
+  if (duplicate && !confirm(`يوجد طالب بنفس الاسم "${duplicate.name}" في هذه المادة بالفعل. هل تريد إضافة طالب جديد بنفس الاسم؟\n(إن كان نفس الطالب فألغِ واستخدم دفعة أو حضور له.)`)) return;
+  if (paid > 0 && !confirmUnusualDate(document.getElementById('session-date-input').value)) return;
 
   const curDate = document.getElementById('session-date-input').value;
   const paymentRecordedAt = new Date().toISOString();

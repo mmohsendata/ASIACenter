@@ -48,6 +48,7 @@ function renderOwnersTable() {
         ? `<input type="number" id="owner-rate-${index}" min="0.01" max="100" step="0.01" value="${Number(owner.percentage)}" aria-label="نسبة ${escapeHtml(owner.name)}">`
         : `${Number(owner.percentage).toFixed(2)}%`}</td>
       <td>
+        ${currentPermissions.has('closing.edit') ? `<button class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.8rem;" onclick="renameOwner(${index})" title="تغيير اسم المالك"><i class="fa-solid fa-pen"></i></button>` : ''}
         ${currentPermissions.has('closing.edit') ? `<button class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.8rem;" onclick="updateOwnerPercentage(${index})" title="حفظ النسبة"><i class="fa-solid fa-check"></i></button>` : ''}
         ${currentPermissions.has('closing.delete') ? `<button class="btn btn-danger" style="padding:0.25rem 0.6rem; font-size:0.8rem;" onclick="deleteOwnerWithLock(${index})" title="حذف المالك"><i class="fa-solid fa-trash"></i></button>` : ''}
       </td>
@@ -95,7 +96,7 @@ function calculateClosing(startDate, endDate) {
   const courseByName = new Map(db.courses.map(course => [course.name, course]));
   let courseGross = 0;
   let instructorShare = 0;
-  (db.dailyPayments || []).forEach(payment => {
+  activePayments().forEach(payment => {
     if (!payment.date || payment.date < startDate || payment.date > endDate) return;
     const amount = Number(payment.amount || 0);
     const course = courseByName.get(payment.courseName);
@@ -291,7 +292,7 @@ function renderClosings() {
         <td>${Number(owner.amount).toLocaleString()} ج.م</td>
         <td>
           ${owner.status === 'paid'
-            ? `<span class="badge badge-success">تم التوزيع ${owner.distributionDate ? `في ${escapeHtml(owner.distributionDate)}` : ''}</span>`
+            ? `<span class="badge badge-success">تم التوزيع ${owner.distributionDate ? `في ${escapeHtml(owner.distributionDate)}` : ''}</span>${!closed && currentPermissions.has('closing.edit') ? ` <button class="btn btn-outline" style="padding:0.2rem 0.5rem; font-size:0.75rem;" onclick="undoOwnerDistribution(${closingIndex}, ${ownerIndex})" title="التراجع عن تسجيل التوزيع"><i class="fa-solid fa-rotate-left"></i> تراجع</button>` : ''}`
             : currentPermissions.has('closing.edit')
               ? `<input type="date" id="distribution-date-${closingIndex}-${ownerIndex}" aria-label="تاريخ توزيع حصة ${escapeHtml(owner.name)}">
                  <button class="btn btn-success" style="padding:0.25rem 0.6rem; font-size:0.8rem;" onclick="markOwnerDistributionPaid(${closingIndex}, ${ownerIndex})">تسجيل التوزيع</button>`
@@ -307,6 +308,10 @@ function renderClosings() {
             <div class="box-title">الفترة: ${escapeHtml(closing.startDate)} — ${escapeHtml(closing.endDate)}</div>
             <span class="badge ${closed ? 'badge-success' : 'badge-warning'}">${closed ? `مغلق بتاريخ ${escapeHtml(closing.closedAt.slice(0, 10))}` : 'مفتوح - بانتظار التوزيع والإقفال'}</span>
           </div>
+          <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+            ${closed && currentPermissions.has('closing.edit') ? `<button class="btn btn-outline" onclick="reopenClosing(${closingIndex})"><i class="fa-solid fa-lock-open"></i> إعادة فتح الإقفال</button>` : ''}
+            ${currentPermissions.has('closing.delete') ? `<button class="btn btn-danger" onclick="cancelClosing(${closingIndex})"><i class="fa-solid fa-ban"></i> إلغاء هذا الإقفال</button>` : ''}
+          </div>
         </div>
         ${renderClosingSummary(closing)}
         <h4 style="margin:1rem 0 0.5rem;">توزيعات الملاك</h4>
@@ -320,4 +325,53 @@ function renderClosings() {
       </article>
     `;
   }).join('');
+}
+
+
+/* ---------- corrections ---------- */
+
+function renameOwner(index) {
+  const owner = db.owners[index];
+  if (!owner || !hasPermission('closing.edit')) return;
+  const input = prompt(`الاسم الجديد للمالك "${owner.name}":`, owner.name);
+  if (input === null) return;
+  const name = input.trim();
+  if (!name || name === owner.name) return;
+  if (db.owners.some((item, i) => i !== index && item.name.trim().toLowerCase() === name.toLowerCase())) {
+    alert('يوجد مالك بنفس الاسم بالفعل.');
+    return;
+  }
+  owner.name = name;
+  saveDB();
+  renderOwnersTable();
+}
+
+function undoOwnerDistribution(closingIndex, ownerIndex) {
+  const closing = db.closings[closingIndex];
+  const distribution = closing?.ownerDistributions[ownerIndex];
+  if (!closing || closing.status !== 'open' || !distribution || distribution.status !== 'paid') return;
+  if (!hasPermission('closing.edit') || !confirm(`التراجع عن تسجيل توزيع حصة ${distribution.name}؟`)) return;
+  distribution.status = 'unpaid';
+  delete distribution.distributionDate;
+  saveDB();
+  renderClosings();
+}
+
+function reopenClosing(closingIndex) {
+  const closing = db.closings[closingIndex];
+  if (!closing || closing.status !== 'closed' || !hasPermission('closing.edit')) return;
+  if (!confirm(`إعادة فتح إقفال الفترة ${closing.startDate} — ${closing.endDate}؟\nيمكنك بعدها التراجع عن توزيع أي حصة ثم إقفاله من جديد.`)) return;
+  closing.status = 'open';
+  delete closing.closedAt;
+  saveDB();
+  renderClosings();
+}
+
+function cancelClosing(closingIndex) {
+  const closing = db.closings[closingIndex];
+  if (!closing || !hasPermission('closing.delete')) return;
+  if (!confirm(`إلغاء إقفال الفترة ${closing.startDate} — ${closing.endDate}؟\nستصبح الفترة متاحة لإنشاء إقفال جديد، ويبقى هذا الإقفال في صفحة المحذوفات ويمكن استرجاعه.`)) return;
+  db.closings.splice(closingIndex, 1);
+  saveDB();
+  renderClosings();
 }

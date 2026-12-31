@@ -47,6 +47,14 @@ version check -> copy removed records to `trash.json` -> append to `audit.jsonl`
 - Records get stable `id`s (assigned once, on first load of legacy data) so a rename is an update, not a delete.
 - Permission `audit.view` (granted automatically to roles with user-management access) gates the log.
 
+## Self-service corrections (no developer needed)
+All live inside the existing screens, gated by the usual permissions, and every one is in the change log:
+payments (edit / cancel with reason / reactivate, session fees too) and a balance check on *Payment history*;
+expenses (edit in place); students (move to another course, merge duplicates, duplicate warning) from the
+edit-student dialog; room and owner rename; closings (undo a distribution, reopen, cancel).
+Cancelled payments stay on record, are struck through, and never count in totals. Edits that touch a
+closed period or a future date ask for confirmation first.
+
 ## Deployment (Render)
 `render.yaml` is unchanged: `python backend/server.py`, health check `/api/auth/session`,
 disk mounted at `/var/data`. Pushes to `main` auto-deploy.

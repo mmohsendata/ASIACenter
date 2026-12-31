@@ -186,6 +186,35 @@ class TestTracking(ServerCase):
         status, body, _ = self.save(cleaner, data, version)
         self.assertEqual(status, 200, body)
 
+    def test_08c_student_move_and_room_rename_are_updates_not_deletes(self):
+        c = self.login()
+        data, version = self.fetch(c)
+        math = next(x for x in data["courses"] if x["name"] == "Math")
+        physics = next(x for x in data["courses"] if x["name"] == "Physics")
+        student = math["students"].pop(0)
+        physics["students"].append(student)
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        moved = self.audit(c, entity="student", q="course")["entries"][0]
+        self.assertEqual((moved["action"], moved["changes"][0]["field"]), ("update", "course"))
+        self.assertEqual((moved["changes"][0]["from"], moved["changes"][0]["to"]), ("Math", "Physics"))
+        trash = c.get("/api/trash")[1]["items"]
+        self.assertFalse([t for t in trash if t["entity"] == "student" and t["label"] == student["name"]
+                          and not t.get("restoredAt") and t["context"] == "Math" and t["deletedAt"] >= moved["ts"]])
+        # renaming a room (allocations follow) is one update, no trash entry
+        data, version = self.fetch(c)
+        data["allocations"].append({"id": "r1", "courseName": "Math", "day": 1, "startTime": "10:00",
+                                    "endTime": "11:00", "room": "Hall A", "weekStart": "", "weekEnd": ""})
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        data, version = self.fetch(c)
+        data["rooms"] = ["Main Hall"]
+        data["roomColors"] = {"Main Hall": "#2563eb"}
+        for slot in data["allocations"]:
+            slot["room"] = "Main Hall"
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        entry = self.audit(c, entity="room", action="update")["entries"][0]
+        self.assertEqual((entry["changes"][0]["from"], entry["changes"][0]["to"]), ("Hall A", "Main Hall"))
+        self.assertFalse([t for t in c.get("/api/trash")[1]["items"] if t["entity"] == "room" and t["label"] == "Hall A"])
+
     def test_09_full_restore_keeps_a_snapshot(self):
         c = self.login()
         _, backup, _ = c.get("/api/data/export")

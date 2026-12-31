@@ -206,7 +206,7 @@ function renderDashboard() {
   let transferCourse = 0;
   const courseGrossByCourse = new Map();
   if (from || to) {
-    (db.dailyPayments || []).forEach(payment => {
+    activePayments().forEach(payment => {
       if (!inRange(payment.date || '')) return;
       if (status !== 'all' && !enrollmentStatusFor(payment.courseName, payment.studentName)) return;
       if (courseFilter && payment.courseName !== courseFilter) return;
@@ -406,7 +406,7 @@ function buildDashboardTrend(from, to, status) {
   }));
   const statusMatches = (courseName, studentName) =>
     status === 'all' || statusStudentKeys.has(`${courseName || ''}___${studentName || ''}`);
-  (db.dailyPayments || []).forEach(payment => {
+  activePayments().forEach(payment => {
     if (statusMatches(payment.courseName, payment.studentName)) addIncome(payment.date || '', Number(payment.amount || 0));
   });
   (db.courses || []).forEach(course => (course.students || []).forEach(student => {

@@ -124,7 +124,7 @@ function renderAllocationMatrix() {
       const actions = currentPermissions.has('allocations.edit') || currentPermissions.has('allocations.delete') ? `
         <div style="display:flex;gap:.4rem;margin-top:.55rem;">
           ${currentPermissions.has('allocations.edit') ? `<button class="btn btn-outline" style="padding:.2rem .45rem;font-size:.75rem;" onclick="editAllocation(${index})" title="تعديل التخصيص"><i class="fa-solid fa-pen"></i></button>` : ''}
-          ${currentPermissions.has('allocations.delete') ? `<button class="btn btn-danger" style="padding:.2rem .45rem;font-size:.75rem;" onclick="deleteAllocation(${index})" title="حذف التخصيص"><i class="fa-solid fa-trash"></i></button>` : ''}
+        ${currentPermissions.has('allocations.delete') ? `<button class="btn btn-danger" style="padding:.2rem .45rem;font-size:.75rem;" onclick="deleteAllocation(${index})" title="حذف التخصيص"><i class="fa-solid fa-trash"></i></button>` : ''}
         </div>` : '';
       const colorStyle = `--room-color:${roomColor(slot.room)}`;
       return `
@@ -148,6 +148,7 @@ function renderAllocationRooms() {
     ? db.rooms.map((room, index) => `
       <span class="allocation-room-chip" style="--room-color:${roomColor(room)}">
         <span class="allocation-room-name">${escapeHtml(room)}</span>
+        ${currentPermissions.has('allocations.edit') ? `<button type="button" class="btn btn-outline" style="padding:.15rem .4rem;font-size:.72rem;" onclick="renameAllocationRoom(${index})" title="تغيير اسم القاعة" aria-label="تغيير اسم القاعة ${escapeHtml(room)}"><i class="fa-solid fa-pen"></i></button>` : ''}
         ${currentPermissions.has('allocations.delete') ? `<button type="button" class="btn btn-danger" style="padding:.15rem .4rem;font-size:.72rem;" onclick="deleteAllocationRoom(${index})" aria-label="حذف ${escapeHtml(room)}"><i class="fa-solid fa-xmark"></i></button>` : ''}
       </span>`).join('')
     : '<span style="color:var(--text-muted);">لم تتم إضافة قاعات بعد.</span>';
@@ -311,4 +312,30 @@ function deleteAllocation(index) {
     saveDB();
     renderAllocationPage();
   });
+}
+
+
+function renameAllocationRoom(index) {
+  const oldName = db.rooms[index];
+  if (oldName === undefined || !hasPermission('allocations.edit')) return;
+  const input = prompt(`الاسم الجديد للقاعة "${oldName}":`, oldName);
+  if (input === null) return;
+  const name = input.trim();
+  if (!name || name === oldName) return;
+  if (name.length > 80) { alert('اسم القاعة طويل جدًا.'); return; }
+  if (db.rooms.some((room, i) => i !== index && room.toLowerCase() === name.toLowerCase())) {
+    alert('توجد قاعة بنفس الاسم بالفعل.');
+    return;
+  }
+  db.rooms[index] = name;
+  db.allocations.forEach(slot => { if (slot.room === oldName) slot.room = name; });
+  if (db.roomColors && db.roomColors[oldName]) {
+    db.roomColors[name] = db.roomColors[oldName];
+    delete db.roomColors[oldName];
+  }
+  if (selectedAllocationRooms) {
+    selectedAllocationRooms = new Set([...selectedAllocationRooms].map(room => room === oldName ? name : room));
+  }
+  saveDB();
+  renderAllocationPage();
 }

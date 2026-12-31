@@ -119,6 +119,10 @@ function openEditStudentModalWithLock(sIdx) {
     document.getElementById('edit-stu-name').value = s.name;
     document.getElementById('edit-stu-phone').value = s.phone || '';
     document.getElementById('edit-stu-fee').value = s.fee || course.fee || 2200;
+    document.getElementById('edit-stu-move').innerHTML = '<option value="">— اختر المادة —</option>' +
+      db.courses.map((c, i) => i === currentCourseIndex ? '' : `<option value="${i}">${escapeHtml(c.name)}</option>`).join('');
+    document.getElementById('edit-stu-merge').innerHTML = '<option value="">— اختر الطالب —</option>' +
+      course.students.map((x, i) => i === Number(sIdx) ? '' : `<option value="${i}">${escapeHtml(x.name)}${x.phone ? ' — ' + escapeHtml(x.phone) : ''}</option>`).join('');
     document.getElementById('modal-edit-student').classList.add('open');
   });
 }
@@ -171,4 +175,69 @@ function saveEditedStudent() {
   renderProfessorsTable();
   loadDailyReport();
   alert('تم تحديث بيانات الطالب ورقم الهاتف بنجاح!');
+}
+
+
+/* ---------- corrections: move and merge ---------- */
+
+function moveStudentFromModal() {
+  const sIdx = Number(document.getElementById('edit-stu-idx').value);
+  const targetIdx = document.getElementById('edit-stu-move').value;
+  if (targetIdx === '') { alert('اختر المادة المراد النقل إليها.'); return; }
+  if (!hasPermission('students.manage') || !hasPermission('attendance.manage') || !hasPermission('payments.manage')) return;
+  const from = db.courses[currentCourseIndex];
+  const to = db.courses[Number(targetIdx)];
+  const student = from?.students[sIdx];
+  if (!student || !to) return;
+  if (to.students.some(x => x.name.trim() === student.name.trim() && (x.phone || '') === (student.phone || ''))) {
+    alert(`يوجد طالب بنفس الاسم ورقم الهاتف في مادة "${to.name}". استخدم «دمج» بدلًا من النقل.`);
+    return;
+  }
+  if (!confirm(`نقل الطالب "${student.name}" من "${from.name}" إلى "${to.name}" مع كل دفعاته وحضوره؟`)) return;
+  db.dailyPayments.forEach(payment => {
+    if (paymentBelongsTo(payment, from, student)) payment.courseName = to.name;
+  });
+  from.students.splice(sIdx, 1);
+  to.students.push(student);
+  closeModal('modal-edit-student');
+  saveDB();
+  refreshAllViews();
+}
+
+function mergeStudentFromModal() {
+  const sIdx = Number(document.getElementById('edit-stu-idx').value);
+  const targetIdx = document.getElementById('edit-stu-merge').value;
+  if (targetIdx === '') { alert('اختر الطالب الذي سيتم الدمج فيه.'); return; }
+  if (!hasPermission('students.manage') || !hasPermission('students.delete') ||
+      !hasPermission('attendance.manage') || !hasPermission('payments.manage')) return;
+  const course = db.courses[currentCourseIndex];
+  const source = course?.students[sIdx];
+  const target = course?.students[Number(targetIdx)];
+  if (!source || !target || source === target) return;
+  if (!confirm(`دمج "${source.name}" في "${target.name}"؟\nسيُجمع الرصيد (${Number(source.paid || 0)} + ${Number(target.paid || 0)}) والحضور والدفعات، ثم يُنقل "${source.name}" إلى المحذوفات.`)) return;
+
+  target.paid = Number(target.paid || 0) + Number(source.paid || 0);
+  if (!target.phone && source.phone) target.phone = source.phone;
+  target.sessions = target.sessions || [];
+  (source.sessions || []).forEach(session => {
+    const existing = target.sessions.find(x => x.date === session.date);
+    if (!existing) { target.sessions.push(session); return; }
+    existing.present = Boolean(existing.present || session.present);
+    if (!existing.paid50 && session.paid50) {
+      existing.paid50 = true;
+      existing.paid50Method = session.paid50Method || 'cash';
+      if (session.paid50RecordedAt) existing.paid50RecordedAt = session.paid50RecordedAt;
+    }
+  });
+  db.dailyPayments.forEach(payment => {
+    if (paymentBelongsTo(payment, course, source)) {
+      payment.studentName = target.name;
+      payment.phone = target.phone || '';
+      if (target.id) payment.studentId = target.id;
+    }
+  });
+  course.students.splice(sIdx, 1);
+  closeModal('modal-edit-student');
+  saveDB();
+  refreshAllViews();
 }

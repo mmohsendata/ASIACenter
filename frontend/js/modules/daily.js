@@ -89,7 +89,7 @@ function loadDailyReport() {
   // 3. Course installments recorded
   if (db.dailyPayments) {
     db.dailyPayments.forEach(p => {
-      if (p.date === chosenDate) {
+      if (!p.cancelled && p.date === chosenDate) {
         totalCourseMoney += parseFloat(p.amount);
         attendanceList.push({
           name: p.studentName,

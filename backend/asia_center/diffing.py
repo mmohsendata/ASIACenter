@@ -16,6 +16,8 @@ def _short(value):
 
 
 def _label(record):
+    if record.get("startDate") and record.get("endDate"):  # closings: show the period, not an id
+        return f"{record['startDate']} — {record['endDate']}"
     for key in LABEL_KEYS:
         if record.get(key):
             return str(record[key])
@@ -80,6 +82,28 @@ def _diff_sessions(student, old_sessions, new_sessions, course, events, removed)
                             "payload": session})
 
 
+def _collapse_student_moves(old, new, events, removed):
+    """A student that left one course and appears in another in the same save was *moved*."""
+    course_of = {}
+    for course in new.get("courses", []):
+        for student in course.get("students", []):
+            if student.get("id"):
+                course_of[student["id"]] = course
+    moved = {}
+    for record in list(removed):
+        if record["entity"] == "student" and record["entityId"] in course_of:
+            moved[record["entityId"]] = record
+    if not moved:
+        return
+    removed[:] = [r for r in removed if not (r["entity"] == "student" and r["entityId"] in moved)]
+    events[:] = [e for e in events
+                 if not (e["entity"] == "student" and e["entityId"] in moved and e["action"] in ("delete", "create"))]
+    for sid, record in moved.items():
+        events.append({"action": "update", "entity": "student", "entityId": sid, "label": record["label"],
+                       "context": course_of[sid].get("name"),
+                       "changes": [{"field": "course", "from": record["context"], "to": course_of[sid].get("name")}]})
+
+
 def diff_data(old, new):
     """Return (events, removed) describing what changed between two data documents."""
     events, removed = [], []
@@ -105,13 +129,26 @@ def diff_data(old, new):
                         ("owner", "owners"), ("closing", "closings")):
         _diff_list(entity, old.get(key, []), new.get(key, []), events, removed)
 
+    _collapse_student_moves(old, new, events, removed)
+
     old_rooms, new_rooms = old.get("rooms", []), new.get("rooms", [])
     old_colors, new_colors = old.get("roomColors", {}), new.get("roomColors", {})
+    gone = [r for r in old_rooms if r not in new_rooms]
+    added = [r for r in new_rooms if r not in old_rooms]
+    renamed = None
+    if len(gone) == 1 and len(added) == 1:
+        # one room vanished and one appeared: a rename if every slot followed it
+        before = [a for a in old.get("allocations", []) if a.get("room") == gone[0]]
+        after_ids = {a.get("id") for a in new.get("allocations", []) if a.get("room") == added[0]}
+        if all(a.get("id") in after_ids for a in before):
+            renamed = (gone[0], added[0])
+            events.append({"action": "update", "entity": "room", "entityId": added[0], "label": added[0],
+                           "changes": [{"field": "name", "from": gone[0], "to": added[0]}]})
     for room in new_rooms:
-        if room not in old_rooms:
+        if room not in old_rooms and not (renamed and room == renamed[1]):
             events.append({"action": "create", "entity": "room", "entityId": room, "label": room})
     for room in old_rooms:
-        if room not in new_rooms:
+        if room not in new_rooms and not (renamed and room == renamed[0]):
             events.append({"action": "delete", "entity": "room", "entityId": room, "label": room})
             removed.append({"entity": "room", "entityId": room, "label": room, "context": None,
                             "parent": {}, "payload": {"name": room, "color": old_colors.get(room)}})

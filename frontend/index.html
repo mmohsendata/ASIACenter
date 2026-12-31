@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=3">
-<link rel="stylesheet" href="/css/style.css?v=3">
+<link rel="stylesheet" href="/css/theme.css?v=4">
+<link rel="stylesheet" href="/css/style.css?v=4">
 </head>
 <body>
 <header>
@@ -536,7 +536,8 @@
           <label for="expense-type">النوع *</label>
           <input type="text" id="expense-type" maxlength="80" placeholder="مثال: مرافق، صيانة، مستلزمات" required>
         </div>
-        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> حفظ المصروف</button>
+        <button class="btn btn-primary" type="submit" id="expense-submit"><i class="fa-solid fa-plus"></i> حفظ المصروف</button>
+        <button class="btn btn-outline" type="button" id="expense-cancel-edit" onclick="cancelExpenseEdit()" hidden>إلغاء التعديل</button>
       </form>
     </div>
     <div class="box">
@@ -695,11 +696,21 @@
         <table id="payment-history-table">
           <thead><tr>
             <th>تاريخ الدفع</th><th>وقت الدفع</th><th>اسم الطالب</th><th>رقم الهاتف</th>
-            <th>المادة</th><th>نوع الدفعة</th><th>طريقة الدفع</th><th>المبلغ</th>
+            <th>المادة</th><th>نوع الدفعة</th><th>طريقة الدفع</th><th>المبلغ</th><th>إجراءات</th>
           </tr></thead>
           <tbody id="payment-history-body"></tbody>
         </table>
       </div>
+      <details class="balance-check" style="margin-top:1.2rem;">
+        <summary style="cursor:pointer;font-weight:800;">فحص الأرصدة — هل رصيد كل طالب يطابق مجموع دفعاته؟ <span id="balance-check-count" class="badge badge-success">-</span></summary>
+        <p class="payment-history-hint">يقارن «المدفوع» المسجل لكل طالب بمجموع دفعاته الفعلية في السجل. أي فرق يعني خطأ إدخال سابقًا، ويمكن تصحيحه من هنا أو بتعديل/إضافة الدفعة الناقصة.</p>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>الطالب</th><th>المادة</th><th>المدفوع المسجل</th><th>مجموع الدفعات</th><th>الفرق</th><th></th></tr></thead>
+            <tbody id="balance-check-body"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
   </section>
 
@@ -831,6 +842,24 @@
   </div>
 </div>
 <!-- Modal Edit Student Info (Phone & Name) -->
+<div class="modal-overlay" id="modal-edit-payment" style="z-index: 1650;">
+  <div class="modal" style="max-width: 460px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-pen" style="color: var(--primary-light);"></i> تعديل دفعة</h3>
+      <button class="modal-close" onclick="closeModal('modal-edit-payment')">&times;</button>
+    </div>
+    <p id="edit-payment-info" style="font-weight:700;margin-bottom:1rem;"></p>
+    <div class="form-group" id="edit-payment-amount-group"><label for="edit-payment-amount">المبلغ (ج.م)</label><input type="number" id="edit-payment-amount" min="0.01" step="0.01"></div>
+    <div class="form-group" id="edit-payment-date-group"><label for="edit-payment-date">تاريخ الدفع</label><input type="date" id="edit-payment-date"></div>
+    <div class="form-group"><label for="edit-payment-method">طريقة الدفع</label><select id="edit-payment-method"><option value="cash">نقداً</option><option value="transfer">تحويل</option></select></div>
+    <div class="form-group" id="edit-payment-note-group"><label for="edit-payment-note">ملاحظة (اختياري)</label><input type="text" id="edit-payment-note" maxlength="200"></div>
+    <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
+      <button class="btn btn-outline" onclick="closeModal('modal-edit-payment')">إلغاء</button>
+      <button class="btn btn-primary" onclick="savePaymentEdit()"><i class="fa-solid fa-check"></i> حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-edit-student" style="z-index: 1600;">
   <div class="modal" style="max-width: 460px;">
     <div class="modal-header">
@@ -850,6 +879,20 @@
       <label>سعر الكورس (ج.م)</label>
       <input type="number" id="edit-stu-fee" placeholder="سعر الكورس">
     </div>
+    <details class="student-fixes" style="margin-top:1rem;">
+      <summary style="cursor:pointer;font-weight:800;">تصحيح متقدم: نقل الطالب أو دمج مكرر</summary>
+      <div class="form-group" style="margin-top:.8rem;">
+        <label for="edit-stu-move">نقل الطالب (بدفعاته وحضوره) إلى مادة أخرى</label>
+        <select id="edit-stu-move"></select>
+        <button class="btn btn-outline" style="margin-top:.5rem;" onclick="moveStudentFromModal()"><i class="fa-solid fa-right-left"></i> نقل</button>
+      </div>
+      <div class="form-group">
+        <label for="edit-stu-merge">دمج هذا الطالب في طالب آخر بنفس المادة (للمكرر)</label>
+        <select id="edit-stu-merge"></select>
+        <button class="btn btn-outline" style="margin-top:.5rem;" onclick="mergeStudentFromModal()"><i class="fa-solid fa-code-merge"></i> دمج</button>
+        <small style="display:block;color:var(--text-muted);margin-top:.3rem;">يُجمع الرصيد والحضور والدفعات في الطالب المختار، ويُنقل هذا الطالب إلى المحذوفات.</small>
+      </div>
+    </details>
     <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.5rem;">
       <button class="btn btn-outline" onclick="closeModal('modal-edit-student')">إلغاء</button>
       <button class="btn btn-primary" onclick="saveEditedStudent()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
@@ -1194,29 +1237,29 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=3"></script>
-<script src="/js/modules/permissions.js?v=3"></script>
-<script src="/js/modules/utils.js?v=3"></script>
-<script src="/js/modules/data.js?v=3"></script>
-<script src="/js/modules/auth.js?v=3"></script>
-<script src="/js/modules/admin.js?v=3"></script>
-<script src="/js/modules/navigation.js?v=3"></script>
-<script src="/js/modules/charts.js?v=3"></script>
-<script src="/js/modules/dashboard.js?v=3"></script>
-<script src="/js/modules/allocation.js?v=3"></script>
-<script src="/js/modules/daily.js?v=3"></script>
-<script src="/js/modules/courses.js?v=3"></script>
-<script src="/js/modules/students.js?v=3"></script>
-<script src="/js/modules/payments.js?v=3"></script>
-<script src="/js/modules/professors.js?v=3"></script>
-<script src="/js/modules/workspace.js?v=3"></script>
-<script src="/js/modules/expenses.js?v=3"></script>
-<script src="/js/modules/closing.js?v=3"></script>
-<script src="/js/modules/backup.js?v=3"></script>
-<script src="/js/modules/print.js?v=3"></script>
-<script src="/js/modules/trash.js?v=3"></script>
-<script src="/js/modules/audit.js?v=3"></script>
-<script src="/js/modules/theme.js?v=3"></script>
-<script src="/js/modules/main.js?v=3"></script>
+<script src="/js/modules/state.js?v=4"></script>
+<script src="/js/modules/permissions.js?v=4"></script>
+<script src="/js/modules/utils.js?v=4"></script>
+<script src="/js/modules/data.js?v=4"></script>
+<script src="/js/modules/auth.js?v=4"></script>
+<script src="/js/modules/admin.js?v=4"></script>
+<script src="/js/modules/navigation.js?v=4"></script>
+<script src="/js/modules/charts.js?v=4"></script>
+<script src="/js/modules/dashboard.js?v=4"></script>
+<script src="/js/modules/allocation.js?v=4"></script>
+<script src="/js/modules/daily.js?v=4"></script>
+<script src="/js/modules/courses.js?v=4"></script>
+<script src="/js/modules/students.js?v=4"></script>
+<script src="/js/modules/payments.js?v=4"></script>
+<script src="/js/modules/professors.js?v=4"></script>
+<script src="/js/modules/workspace.js?v=4"></script>
+<script src="/js/modules/expenses.js?v=4"></script>
+<script src="/js/modules/closing.js?v=4"></script>
+<script src="/js/modules/backup.js?v=4"></script>
+<script src="/js/modules/print.js?v=4"></script>
+<script src="/js/modules/trash.js?v=4"></script>
+<script src="/js/modules/audit.js?v=4"></script>
+<script src="/js/modules/theme.js?v=4"></script>
+<script src="/js/modules/main.js?v=4"></script>
 </body>
 </html>

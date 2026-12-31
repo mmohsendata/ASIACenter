@@ -149,8 +149,33 @@ def data_change_permissions(old, new):
     return required
 
 
+def _moved_student_ids(old, new):
+    """Ids of students that changed course without losing attendance or money."""
+    new_students = {
+        st["id"]: st for c in new.get("courses", []) if isinstance(c, dict)
+        for st in c.get("students", []) if isinstance(st, dict) and st.get("id")
+    }
+    moved = set()
+    for course in old.get("courses", []):
+        if not isinstance(course, dict):
+            continue
+        for student in course.get("students", []):
+            if not isinstance(student, dict) or student.get("id") not in new_students:
+                continue
+            after = new_students[student["id"]]
+            kept_dates = {x.get("date") for x in after.get("sessions", []) if isinstance(x, dict)}
+            lost_session = any(isinstance(x, dict) and x.get("date") not in kept_dates
+                               for x in student.get("sessions", []))
+            lost_money = (isinstance(student.get("paid"), (int, float)) and isinstance(after.get("paid"), (int, float))
+                          and after["paid"] < student["paid"])
+            if not lost_session and not lost_money:
+                moved.add(student["id"])
+    return moved
+
+
 def data_delete_permissions(old, new):
     required = set()
+    moved_ids = _moved_student_ids(old, new)
     for field, permission in (
         ("allocations", "allocations.delete"),
         ("rooms", "allocations.delete"),
@@ -186,9 +211,9 @@ def data_delete_permissions(old, new):
                 ):
                     required.add("payments.delete")
             continue
-        old_students = old_course.get("students", [])
+        old_students = [x for x in old_course.get("students", []) if x.get("id") not in moved_ids]
         new_students = new_course.get("students", [])
-        if len(old_students) > len(new_students):
+        if len(old_students) > len([x for x in new_students if x.get("id") not in moved_ids]):
             required.add("students.delete")
         new_students_by_key = {
             (student.get("name"), student.get("phone", "")): student

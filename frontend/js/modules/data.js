@@ -9,7 +9,23 @@ function saveDB() {
   return saveChain;
 }
 
+function newRecordId() {
+  const bytes = new Uint8Array(8);
+  (window.crypto || window.msCrypto).getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* Records created in this session have no id yet. Stamp them before sending so the server
+   can tell "same record, edited" from "new record" (otherwise every save looks like a re-create). */
+function ensureClientIds() {
+  const stamp = record => { if (record && typeof record === 'object' && !record.id) record.id = newRecordId(); };
+  ['allocations', 'workspace', 'dailyPayments', 'expenses', 'owners', 'closings'].forEach(key =>
+    (db[key] || []).forEach(stamp));
+  (db.courses || []).forEach(course => { stamp(course); (course.students || []).forEach(stamp); });
+}
+
 async function performSave() {
+  ensureClientIds();
   let accessDenied = false;
   try {
     const allocationOnly = !currentPermissions.has('data.view') &&
