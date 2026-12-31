@@ -15,8 +15,8 @@
 <link rel="preload" href="/vendor/fonts/cairo.css" as="style">
 <link rel="stylesheet" href="/vendor/fonts/cairo.css">
 <link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css">
-<link rel="stylesheet" href="/css/theme.css?v=4">
-<link rel="stylesheet" href="/css/style.css?v=4">
+<link rel="stylesheet" href="/css/theme.css?v=5">
+<link rel="stylesheet" href="/css/style.css?v=5">
 </head>
 <body>
 <header>
@@ -533,8 +533,8 @@
           <input type="number" id="expense-amount" min="0.01" step="0.01" placeholder="0.00" required>
         </div>
         <div class="form-group" style="margin-bottom: 0;">
-          <label for="expense-type">النوع *</label>
-          <input type="text" id="expense-type" maxlength="80" placeholder="مثال: مرافق، صيانة، مستلزمات" required>
+          <label for="expense-type">التصنيف *</label>
+          <select id="expense-type" required onchange="if (this.value === '__manage__') { this.value = ''; openExpenseCategoryManager(); }"></select>
         </div>
         <button class="btn btn-primary" type="submit" id="expense-submit"><i class="fa-solid fa-plus"></i> حفظ المصروف</button>
         <button class="btn btn-outline" type="button" id="expense-cancel-edit" onclick="cancelExpenseEdit()" hidden>إلغاء التعديل</button>
@@ -545,13 +545,20 @@
         <div class="box-title"><i class="fa-solid fa-list" style="color: var(--primary-light);"></i> سجل المصروفات</div>
         <span class="badge badge-danger" id="expenses-total">إجمالي المصروفات: 0 ج.م</span>
       </div>
+      <div class="payment-history-filters" style="margin-bottom:1rem;">
+        <label>تصنيف المصروف<select id="expense-filter-category" onchange="renderExpensesTable()"><option value="">كل التصنيفات</option></select></label>
+        <label>من تاريخ<input type="date" id="expense-filter-from" onchange="renderExpensesTable()"></label>
+        <label>إلى تاريخ<input type="date" id="expense-filter-to" onchange="renderExpensesTable()"></label>
+        <div style="display:flex;align-items:flex-end;"><button type="button" class="btn btn-outline" onclick="openExpenseCategoryManager()" data-permission="expenses.edit"><i class="fa-solid fa-tags"></i> إدارة التصنيفات</button></div>
+      </div>
+      <div id="expense-category-summary" class="expense-category-summary"></div>
       <div class="table-responsive">
         <table id="expenses-table">
           <thead>
             <tr>
               <th>التاريخ</th>
               <th>اسم المصروف</th>
-              <th>النوع</th>
+              <th>التصنيف</th>
               <th>المبلغ</th>
               <th>إجراءات</th>
             </tr>
@@ -842,6 +849,21 @@
   </div>
 </div>
 <!-- Modal Edit Student Info (Phone & Name) -->
+<div class="modal-overlay" id="modal-expense-categories" style="z-index: 1650;">
+  <div class="modal" style="max-width: 520px;">
+    <div class="modal-header">
+      <h3 style="font-size: 1.15rem; font-weight: 800;"><i class="fa-solid fa-tags" style="color: var(--accent);"></i> تصنيفات المصروفات</h3>
+      <button class="modal-close" onclick="closeModal('modal-expense-categories')">&times;</button>
+    </div>
+    <p class="payment-history-hint" style="margin-bottom:1rem;">هذه هي التصنيفات الوحيدة المتاحة عند تسجيل مصروف. تغيير اسم تصنيف يُحدّث كل مصروفاته، ولا يمكن حذف تصنيف مستخدم.</p>
+    <form onsubmit="addExpenseCategory(event)" style="display:flex;gap:.5rem;margin-bottom:1rem;">
+      <input type="text" id="new-expense-category" maxlength="60" placeholder="تصنيف جديد، مثال: صيانة" style="flex:1;">
+      <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> إضافة</button>
+    </form>
+    <div id="expense-categories-list" class="admin-roles-list"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-edit-payment" style="z-index: 1650;">
   <div class="modal" style="max-width: 460px;">
     <div class="modal-header">
@@ -1237,29 +1259,29 @@
     </div>
   </div>
 </div>
-<script src="/js/modules/state.js?v=4"></script>
-<script src="/js/modules/permissions.js?v=4"></script>
-<script src="/js/modules/utils.js?v=4"></script>
-<script src="/js/modules/data.js?v=4"></script>
-<script src="/js/modules/auth.js?v=4"></script>
-<script src="/js/modules/admin.js?v=4"></script>
-<script src="/js/modules/navigation.js?v=4"></script>
-<script src="/js/modules/charts.js?v=4"></script>
-<script src="/js/modules/dashboard.js?v=4"></script>
-<script src="/js/modules/allocation.js?v=4"></script>
-<script src="/js/modules/daily.js?v=4"></script>
-<script src="/js/modules/courses.js?v=4"></script>
-<script src="/js/modules/students.js?v=4"></script>
-<script src="/js/modules/payments.js?v=4"></script>
-<script src="/js/modules/professors.js?v=4"></script>
-<script src="/js/modules/workspace.js?v=4"></script>
-<script src="/js/modules/expenses.js?v=4"></script>
-<script src="/js/modules/closing.js?v=4"></script>
-<script src="/js/modules/backup.js?v=4"></script>
-<script src="/js/modules/print.js?v=4"></script>
-<script src="/js/modules/trash.js?v=4"></script>
-<script src="/js/modules/audit.js?v=4"></script>
-<script src="/js/modules/theme.js?v=4"></script>
-<script src="/js/modules/main.js?v=4"></script>
+<script src="/js/modules/state.js?v=5"></script>
+<script src="/js/modules/permissions.js?v=5"></script>
+<script src="/js/modules/utils.js?v=5"></script>
+<script src="/js/modules/data.js?v=5"></script>
+<script src="/js/modules/auth.js?v=5"></script>
+<script src="/js/modules/admin.js?v=5"></script>
+<script src="/js/modules/navigation.js?v=5"></script>
+<script src="/js/modules/charts.js?v=5"></script>
+<script src="/js/modules/dashboard.js?v=5"></script>
+<script src="/js/modules/allocation.js?v=5"></script>
+<script src="/js/modules/daily.js?v=5"></script>
+<script src="/js/modules/courses.js?v=5"></script>
+<script src="/js/modules/students.js?v=5"></script>
+<script src="/js/modules/payments.js?v=5"></script>
+<script src="/js/modules/professors.js?v=5"></script>
+<script src="/js/modules/workspace.js?v=5"></script>
+<script src="/js/modules/expenses.js?v=5"></script>
+<script src="/js/modules/closing.js?v=5"></script>
+<script src="/js/modules/backup.js?v=5"></script>
+<script src="/js/modules/print.js?v=5"></script>
+<script src="/js/modules/trash.js?v=5"></script>
+<script src="/js/modules/audit.js?v=5"></script>
+<script src="/js/modules/theme.js?v=5"></script>
+<script src="/js/modules/main.js?v=5"></script>
 </body>
 </html>

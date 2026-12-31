@@ -2,7 +2,7 @@
 from ..changes import commit, get_version
 from ..permissions import data_change_permissions, data_delete_permissions
 from ..storage import DATA_LOCK, default_data, load_data
-from ..validation import migrate_legacy_session_payments, valid_data_shape
+from ..validation import migrate_expense_categories, migrate_legacy_session_payments, valid_data_shape
 from ..storage import save_data
 from ..web.http import HttpError, Response, router
 
@@ -28,12 +28,20 @@ def get_data(request):
 def save_all_data(request):
     identity = request.identity
     data = request.json("invalid data", require_object=False)
-    if not valid_data_shape(data):
-        raise HttpError(400, "invalid data")
-    for key, value in default_data().items():
-        data.setdefault(key, value)
+    required_keys = ("courses", "allocations", "rooms", "workspace", "dailyPayments", "expenses", "owners", "closings")
+    if not isinstance(data, dict) or any(key not in data for key in required_keys):
+        raise HttpError(400, "invalid data")  # never treat a partial payload as "delete everything"
     with DATA_LOCK:
         old_data = load_data()
+        if "expenseCategories" not in data:
+            # An older cached page that predates categories: keep the stored list and fold in
+            # any new free-text types so its saves keep working.
+            data["expenseCategories"] = list(old_data.get("expenseCategories", []))
+            migrate_expense_categories(data)
+        for key, value in default_data().items():
+            data.setdefault(key, value)
+        if not valid_data_shape(data):
+            raise HttpError(400, "invalid data (تأكد أن تصنيف كل مصروف موجود في قائمة التصنيفات)")
         required = data_change_permissions(old_data, data) | data_delete_permissions(old_data, data)
         missing = required - identity[3]
         if missing:

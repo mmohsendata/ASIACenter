@@ -117,7 +117,7 @@ function populateDashboardFilterOptions() {
   courseSelect.value = courses.includes(selectedCourse) ? selectedCourse : '';
   const expenseSelect = document.getElementById('dashboard-expense-category');
   const selectedExpense = expenseSelect.value;
-  const categories = [...new Set((db.expenses || []).map(entry => entry.type).filter(Boolean))]
+  const categories = [...new Set([...(db.expenseCategories || []), ...(db.expenses || []).map(entry => entry.type)].filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'ar'));
   expenseSelect.innerHTML = '<option value="">كل أنواع المصروفات</option>' +
     categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join('');

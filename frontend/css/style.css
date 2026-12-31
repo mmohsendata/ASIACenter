@@ -839,3 +839,15 @@ tr:hover { background: var(--surface-2); }
 .dashboard-filter-bar .dashboard-clear-filters {
   background: rgba(255,255,255,.92); color: #0f172a; border-color: rgba(255,255,255,.5);
 }
+
+
+/* Expense categories */
+.expense-category-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.expense-category-chip {
+  display: grid; gap: .1rem; text-align: right; padding: .5rem .8rem; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text);
+  font: inherit;
+}
+.expense-category-chip strong { font-size: .88rem; }
+.expense-category-chip span { font-size: .76rem; color: var(--text-muted); }
+.expense-category-chip:hover { border-color: var(--primary-light); }

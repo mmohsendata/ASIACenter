@@ -104,6 +104,27 @@ def _collapse_student_moves(old, new, events, removed):
                        "changes": [{"field": "course", "from": record["context"], "to": course_of[sid].get("name")}]})
 
 
+def _diff_categories(old, new, events, removed):
+    old_list, new_list = old.get("expenseCategories", []), new.get("expenseCategories", [])
+    gone = [c for c in old_list if c not in new_list]
+    added = [c for c in new_list if c not in old_list]
+    renamed = None
+    if len(gone) == 1 and len(added) == 1:
+        moved = {e.get("id") for e in new.get("expenses", []) if e.get("type") == added[0]}
+        if all(e.get("id") in moved for e in old.get("expenses", []) if e.get("type") == gone[0]):
+            renamed = (gone[0], added[0])
+            events.append({"action": "update", "entity": "expenseCategory", "entityId": added[0],
+                           "label": added[0], "changes": [{"field": "name", "from": gone[0], "to": added[0]}]})
+    for name in added:
+        if not (renamed and name == renamed[1]):
+            events.append({"action": "create", "entity": "expenseCategory", "entityId": name, "label": name})
+    for name in gone:
+        if not (renamed and name == renamed[0]):
+            events.append({"action": "delete", "entity": "expenseCategory", "entityId": name, "label": name})
+            removed.append({"entity": "expenseCategory", "entityId": name, "label": name, "context": None,
+                            "parent": {}, "payload": {"name": name}})
+
+
 def diff_data(old, new):
     """Return (events, removed) describing what changed between two data documents."""
     events, removed = [], []
@@ -130,6 +151,7 @@ def diff_data(old, new):
         _diff_list(entity, old.get(key, []), new.get(key, []), events, removed)
 
     _collapse_student_moves(old, new, events, removed)
+    _diff_categories(old, new, events, removed)
 
     old_rooms, new_rooms = old.get("rooms", []), new.get("rooms", [])
     old_colors, new_colors = old.get("roomColors", {}), new.get("roomColors", {})

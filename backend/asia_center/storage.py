@@ -40,6 +40,7 @@ def default_data():
         "workspace": [],
         "dailyPayments": [],
         "expenses": [],
+        "expenseCategories": [],
         "owners": [],
         "closings": [],
     }
@@ -57,7 +58,10 @@ def load_data():
     from .ids import ensure_ids
     with DATA_LOCK:
         data = with_defaults(read_json(config.DATA_FILE, default_data()))
-        if ensure_ids(data):
+        from .validation import migrate_expense_categories
+        changed = ensure_ids(data)
+        changed = migrate_expense_categories(data) or changed
+        if changed:
             write_json(config.DATA_FILE, data)
         return data
 

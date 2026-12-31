@@ -66,6 +66,7 @@ def data_change_permissions(old, new):
         ("dailyPayments", "payments.manage"),
         ("workspace", "workspace.manage"),
         ("expenses", "expenses.manage"),
+        ("expenseCategories", "expenses.manage"),
         ("owners", "closing.manage"),
         ("closings", "closing.manage"),
     ):
@@ -141,7 +142,7 @@ def data_change_permissions(old, new):
 
     known_fields = {
         "courses", "allocations", "rooms", "roomColors", "dailyPayments",
-        "workspace", "expenses", "owners", "closings",
+        "workspace", "expenses", "expenseCategories", "owners", "closings",
     }
     if (set(old) - known_fields != set(new) - known_fields or
             any(old.get(key) != new.get(key) for key in set(old) - known_fields)):
@@ -182,6 +183,7 @@ def data_delete_permissions(old, new):
         ("dailyPayments", "payments.delete"),
         ("workspace", "workspace.delete"),
         ("expenses", "expenses.delete"),
+        ("expenseCategories", "expenses.delete"),
         ("owners", "closing.delete"),
         ("closings", "closing.delete"),
     ):

@@ -9,7 +9,7 @@ from ..changes import _bump_version
 from ..backup import build_full_backup, send_backup_email
 from ..security import SESSIONS
 from ..storage import DATA_LOCK, default_data, empty_user_store, read_json, write_json
-from ..validation import valid_data_shape, valid_user_store
+from ..validation import migrate_expense_categories, valid_data_shape, valid_user_store
 from ..web.http import HttpError, router
 
 EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
@@ -60,6 +60,7 @@ def restore_backup(request):
         backup_data = data
     for key, value in default_data().items():
         backup_data.setdefault(key, value)
+    migrate_expense_categories(backup_data)
     if not valid_data_shape(backup_data):
         raise HttpError(400, "invalid backup structure")
     with DATA_LOCK:

@@ -215,6 +215,48 @@ class TestTracking(ServerCase):
         self.assertEqual((entry["changes"][0]["from"], entry["changes"][0]["to"]), ("Hall A", "Main Hall"))
         self.assertFalse([t for t in c.get("/api/trash")[1]["items"] if t["entity"] == "room" and t["label"] == "Hall A"])
 
+    def test_08d_expense_categories_are_a_managed_list(self):
+        c = self.login()
+        data, version = self.fetch(c)
+        # legacy free-text types were folded into the list on load
+        self.assertIn("x", data["expenseCategories"])
+        # an expense with a category outside the list is rejected
+        bad = json.loads(json.dumps(data))
+        bad["expenses"].append({"date": "2026-03-01", "name": "N", "amount": 5, "type": "غير موجود"})
+        status, body, _ = self.save(c, bad, version)
+        self.assertEqual(status, 400, body)
+        # add a category and use it
+        data["expenseCategories"].append("صيانة")
+        data["expenses"].append({"date": "2026-03-01", "name": "N", "amount": 5, "type": "صيانة"})
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        # rename = one update, expenses follow, nothing lands in the trash
+        data, version = self.fetch(c)
+        data["expenseCategories"] = ["x" if k != "صيانة" else "صيانة عامة" for k in data["expenseCategories"]]
+        for e in data["expenses"]:
+            if e["type"] == "صيانة":
+                e["type"] = "صيانة عامة"
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        entry = self.audit(c, entity="expenseCategory", action="update")["entries"][0]
+        self.assertEqual((entry["changes"][0]["from"], entry["changes"][0]["to"]), ("صيانة", "صيانة عامة"))
+        self.assertFalse([t for t in c.get("/api/trash")[1]["items"] if t["entity"] == "expenseCategory"])
+        # deleting an unused category is soft and restorable
+        data, version = self.fetch(c)
+        data["expenseCategories"].append("مؤقت")
+        self.save(c, data, version)
+        data, version = self.fetch(c)
+        data["expenseCategories"].remove("مؤقت")
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        item = next(t for t in c.get("/api/trash")[1]["items"] if t["entity"] == "expenseCategory" and t["label"] == "مؤقت")
+        self.assertEqual(c.post("/api/trash/restore", {"id": item["id"]})[0], 200)
+        self.assertIn("مؤقت", self.fetch(c)[0]["expenseCategories"])
+        # a page that omits the list (older cached JS) must not wipe it
+        data, version = self.fetch(c)
+        del data["expenseCategories"]
+        self.assertEqual(self.save(c, data, version)[0], 200)
+        self.assertIn("صيانة عامة", self.fetch(c)[0]["expenseCategories"])
+        # a payload missing core collections is never read as "delete everything"
+        self.assertEqual(c.post("/api/data", {"expenseCategories": []})[0], 400)
+
     def test_09_full_restore_keeps_a_snapshot(self):
         c = self.login()
         _, backup, _ = c.get("/api/data/export")

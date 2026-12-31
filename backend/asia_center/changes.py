@@ -80,6 +80,11 @@ def apply_restore(data, item):
         if any(s.get("date") == payload.get("date") for s in sessions):
             raise HttpError(409, "يوجد سجل حضور في هذا التاريخ بالفعل.")
         sessions.append(payload)
+    elif entity == "expenseCategory":
+        name = payload["name"]
+        if any(c.casefold() == name.casefold() for c in data["expenseCategories"]):
+            raise HttpError(409, "التصنيف موجود بالفعل.")
+        data["expenseCategories"].append(name)
     elif entity == "room":
         name = payload["name"]
         if name in data["rooms"]:
@@ -93,6 +98,9 @@ def apply_restore(data, item):
         if _find(data[key], payload["id"]):
             raise HttpError(409, "العنصر موجود بالفعل.")
         data[key].append(payload)
+        if entity == "expense":  # a restored expense must not point at a category that no longer exists
+            from .validation import migrate_expense_categories
+            migrate_expense_categories(data)
     else:
         raise HttpError(400, "نوع غير مدعوم للاسترجاع.")
 

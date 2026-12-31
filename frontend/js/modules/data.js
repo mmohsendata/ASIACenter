@@ -94,6 +94,7 @@ async function initDB() {
   if (!db.workspace) db.workspace = [];
   if (!db.dailyPayments) db.dailyPayments = [];
   if (!db.expenses) db.expenses = [];
+  if (!Array.isArray(db.expenseCategories)) db.expenseCategories = [];
   if (!db.owners) db.owners = [];
   if (!db.closings) db.closings = [];
 

@@ -48,6 +48,16 @@ def valid_data_shape(data):
             except (AttributeError, TypeError, ValueError):
                 return False
 
+    categories = data.get("expenseCategories", [])
+    if (not isinstance(categories, list) or
+            any(not isinstance(c, str) or not c.strip() or len(c) > 60 or c != c.strip() for c in categories) or
+            len({c.casefold() for c in categories}) != len(categories)):
+        return False
+    known = {c.casefold() for c in categories}
+    if any(isinstance(e.get("type"), str) and e["type"].strip() and e["type"].casefold() not in known
+           for e in data["expenses"]):
+        return False
+
     rooms = data["rooms"]
     if (any(not isinstance(room, str) or not room.strip() or len(room) > 80 for room in rooms) or
             len({room.casefold() for room in rooms}) != len(rooms)):
@@ -168,3 +178,25 @@ def valid_user_store(store):
             active_user_with_admin_access = True
 
     return not store["users"] or active_user_with_admin_access
+
+
+
+def migrate_expense_categories(data):
+    """Expenses used to carry a free-text type. Make the category list contain every type in use."""
+    if not isinstance(data, dict) or not isinstance(data.get("expenses"), list):
+        return False
+    categories = data.setdefault("expenseCategories", [])
+    if not isinstance(categories, list):
+        return False
+    known = {c.casefold() for c in categories if isinstance(c, str)}
+    changed = False
+    for expense in data["expenses"]:
+        kind = expense.get("type") if isinstance(expense, dict) else None
+        if isinstance(kind, str) and kind.strip() and kind.strip().casefold() not in known:
+            categories.append(kind.strip())
+            known.add(kind.strip().casefold())
+            changed = True
+        if isinstance(kind, str) and kind != kind.strip():
+            expense["type"] = kind.strip()
+            changed = True
+    return changed
