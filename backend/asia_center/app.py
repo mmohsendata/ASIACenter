@@ -23,15 +23,41 @@ def prepare_storage():
         write_json(config.DATA_FILE, default_data())
 
 
+FALLBACK_PORTS = (8080, 8081, 8082, 8000, 8888, 5000, 3000, 0)  # 0 = let the OS pick any free port
+
+
+def bind_server():
+    """Bind the HTTP server. Locally, a busy or reserved port (another program, a VPN client, Windows' reserved
+    ranges) must not stop the app: try the next ports and, as a last resort, loopback only.
+    On Render the port is dictated by the platform, so no fallback is attempted."""
+    explicit = "PORT" in os.environ
+    ports = [config.PORT] if (config.ON_RENDER or explicit) else [config.PORT] + [p for p in FALLBACK_PORTS if p != config.PORT]
+    hosts = [config.HOST] if config.ON_RENDER else [config.HOST, "127.0.0.1"]
+    last_error = None
+    for host in hosts:
+        for port in ports:
+            try:
+                server = ThreadingHTTPServer((host, port), Handler)
+                if port != config.PORT or host != config.HOST:
+                    print("Note: could not use %s:%s, listening on %s:%s instead" % (config.HOST, config.PORT, host, server.server_address[1]))
+                return server
+            except OSError as exc:
+                last_error = exc
+                print("Cannot listen on %s:%s (%s)" % (host, port, exc))
+    raise RuntimeError("No usable network port was found (%s). Close the program using it, "
+                       "or set PORT to a free port number." % last_error)
+
+
 def main():
     prepare_storage()
-    server = ThreadingHTTPServer((config.HOST, config.PORT), Handler)
+    server = bind_server()
+    port = server.server_address[1]
     server.daemon_threads = True
     if config.ON_RENDER:  # locally a restart would just be an annoyance
-        threading.Thread(target=watchdog.run, args=(config.PORT,), name="watchdog", daemon=True).start()
+        threading.Thread(target=watchdog.run, args=(port,), name="watchdog", daemon=True).start()
     threading.Thread(target=metrics.flusher, name="metrics-flush", daemon=True).start()
     threading.Thread(target=daily_backup_scheduler, name="daily-full-backup", daemon=True).start()
-    url = f"http://127.0.0.1:{config.PORT}/"
+    url = f"http://127.0.0.1:{port}/"
     print("Asia Center is running")
     print(url)
     if not config.ON_RENDER:
