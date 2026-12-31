@@ -8,7 +8,7 @@ from . import config
 from .backup import daily_backup_scheduler
 from .storage import default_data, write_json
 from .web.server import Handler
-from .routes import admin, auth, backup, data  # noqa: F401  (importing registers the routes)
+from .routes import admin, auth, backup, data, diagnostics  # noqa: F401  (importing registers the routes)
 
 
 def prepare_storage():

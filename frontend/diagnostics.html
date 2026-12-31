@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فحص الاتصال | Connection check</title>
+<style>
+  body { font-family: system-ui, Tahoma, sans-serif; margin: 0; padding: 1rem; background: #f8fafc; color: #1e293b; }
+  @media (prefers-color-scheme: dark) { body { background: #0a101e; color: #e2e8f4; } .card { background: #121a2e; border-color: #26324d; } }
+  .card { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.2rem; }
+  h1 { font-size: 1.2rem; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td { padding: .5rem; border-bottom: 1px solid rgba(128,128,128,.25); vertical-align: top; }
+  .ok { color: #16a34a; font-weight: 700; } .bad { color: #dc2626; font-weight: 700; } .wait { color: #b45309; }
+  button { padding: .6rem 1rem; border-radius: 10px; border: 0; background: #2563eb; color: #fff; font-weight: 700; margin: .6rem .3rem 0 0; cursor: pointer; }
+  pre { white-space: pre-wrap; word-break: break-word; background: rgba(128,128,128,.12); padding: .7rem; border-radius: 8px; direction: ltr; text-align: left; font-size: .8rem; }
+  .hint { font-size: .85rem; opacity: .85; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>فحص الاتصال بالنظام — Connection check</h1>
+  <p class="hint">افتح هذه الصفحة من الجهاز الذي لا يعمل عليه النظام (مع الـ VPN شغّال) ثم أرسل لنا نتيجة «نسخ التقرير».<br>
+  Open this page on the machine that has the problem (VPN on) and send the copied report.</p>
+  <table id="results"></table>
+  <button onclick="runChecks()">إعادة الفحص / Run again</button>
+  <button onclick="copyReport()">نسخ التقرير / Copy report</button>
+  <pre id="report"></pre>
+</div>
+<script>
+var rows = [];
+function add(name, status, detail) { rows.push({ name: name, status: status, detail: detail || '' }); render(); }
+function render() {
+  var html = rows.map(function (r) {
+    var cls = r.status === 'OK' ? 'ok' : r.status === 'FAIL' ? 'bad' : 'wait';
+    return '<tr><td>' + esc(r.name) + '</td><td class="' + cls + '">' + r.status + '</td><td>' + esc(r.detail) + '</td></tr>';
+  }).join('');
+  document.getElementById('results').innerHTML = html;
+  document.getElementById('report').textContent = rows.map(function (r) {
+    return '[' + r.status + '] ' + r.name + (r.detail ? ' — ' + r.detail : '');
+  }).join('\n') + '\nUA: ' + navigator.userAgent + '\nURL: ' + location.href + '\nTime: ' + new Date().toISOString();
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function copyReport() {
+  var text = document.getElementById('report').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { alert('تم النسخ / Copied'); });
+}
+function timed(url, opts) {
+  var t = performance.now();
+  return fetch(url, opts).then(function (r) { return { r: r, ms: Math.round(performance.now() - t) }; });
+}
+async function checkAsset(url, expectType) {
+  try {
+    var x = await timed(url, { cache: 'no-store' });
+    var type = x.r.headers.get('Content-Type') || '';
+    var ok = x.r.ok && type.indexOf(expectType) !== -1;
+    // A proxy block page is usually HTML served with status 200 — the type check catches that.
+    add('Asset ' + url, ok ? 'OK' : 'FAIL', 'HTTP ' + x.r.status + ', ' + type + ', ' + x.ms + 'ms' + (ok ? '' : ' (unexpected: a proxy/VPN may be intercepting)'));
+  } catch (e) { add('Asset ' + url, 'FAIL', 'network error: ' + e.message); }
+}
+async function runChecks() {
+  rows = [];
+  add('Browser', 'OK', navigator.userAgent);
+  add('Secure connection (HTTPS)', location.protocol === 'https:' || location.hostname === '127.0.0.1' ? 'OK' : 'FAIL', location.protocol + ' secureContext=' + window.isSecureContext);
+  add('Browser online flag', navigator.onLine ? 'OK' : 'FAIL', String(navigator.onLine));
+  try {
+    var d = await timed('/api/diag', { cache: 'no-store' });
+    var info = await d.r.json();
+    add('API reachable (GET)', d.r.ok ? 'OK' : 'FAIL', 'HTTP ' + d.r.status + ', ' + d.ms + 'ms');
+    add('Host header seen by server', 'OK', info.host + (info.forwardedHost ? ' (forwarded: ' + info.forwardedHost + ')' : '') + (info.via ? ' via ' + info.via : ''));
+  } catch (e) { add('API reachable (GET)', 'FAIL', 'network error / non-JSON reply (proxy block page?): ' + e.message); }
+  try {
+    await fetch('/api/diag/cookie', { cache: 'no-store' });
+    var c = await (await fetch('/api/diag', { cache: 'no-store' })).json();
+    add('Cookies (needed for login)', c.cookieReceived ? 'OK' : 'FAIL', c.cookieReceived ? 'cookie round-trip works' : 'the browser/VPN dropped the cookie — login cannot work');
+  } catch (e) { add('Cookies (needed for login)', 'FAIL', e.message); }
+  try {
+    var p = await timed('/api/diag/echo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    add('API reachable (POST, same-origin)', p.r.ok ? 'OK' : 'FAIL', 'HTTP ' + p.r.status + (p.r.status === 403 ? ' — a proxy is changing the Origin/Host headers' : '') + ', ' + p.ms + 'ms');
+  } catch (e) { add('API reachable (POST, same-origin)', 'FAIL', e.message); }
+  await checkAsset('/css/style.css', 'text/css');
+  await checkAsset('/vendor/fonts/cairo.css', 'text/css');
+  await checkAsset('/vendor/fontawesome/css/all.min.css', 'text/css');
+  await checkAsset('/js/modules/main.js', 'javascript');
+  await checkAsset('/vendor/fontawesome/webfonts/fa-solid-900.woff2', 'font');
+  add('Done', 'OK', 'If everything is OK here but the main page still fails, send the report anyway.');
+}
+runChecks();
+</script>
+</body>
+</html>

@@ -6,12 +6,13 @@ from urllib.parse import unquote
 from .. import config
 from .http import HttpError, Request, Response, router
 
-# The app uses inline handlers/styles and two CDNs (Google Fonts, cdnjs Font Awesome).
+# Fonts and icons are self-hosted (frontend/vendor), so nothing third-party is allowed.
+# Inline handlers/styles are still used by the UI, hence 'unsafe-inline'.
 CONTENT_SECURITY_POLICY = "; ".join((
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com",
-    "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self'",
     "object-src 'none'",

@@ -281,6 +281,39 @@ class TestApi(ServerCase):
         self.assertEqual(api.getheader("X-Content-Type-Options"), "nosniff")
         self.assertEqual(api.getheader("Cache-Control"), "no-store")
 
+    def test_11_diagnostics_and_self_hosted_assets(self):
+        c = self.client()
+        status, body, _ = c.get("/api/diag")
+        self.assertEqual((status, body["ok"], body["cookieReceived"]), (200, True, False))
+        c.get("/api/diag/cookie")
+        self.assertTrue(c.get("/api/diag")[1]["cookieReceived"])
+        self.assertEqual(c.post("/api/diag/echo", {})[0], 200)
+        self.assertEqual(c.get("/diagnostics.html")[0], 200)
+        # no third-party hosts: fonts and icons are served by us
+        for path in ("/vendor/fonts/cairo.css", "/vendor/fontawesome/css/all.min.css",
+                     "/vendor/fontawesome/webfonts/fa-solid-900.woff2", "/js/modules/main.js", "/css/theme.css"):
+            self.assertEqual(c.get(path)[0], 200, path)
+        # every url() inside the vendored stylesheets must resolve (catches broken relative paths)
+        import re, posixpath
+        for css_path in ("/vendor/fonts/cairo.css", "/vendor/fontawesome/css/all.min.css"):
+            css = c.get(css_path)[1].decode()
+            for ref in set(re.findall(r"url\(['\"]?([^)'\"?#]+)", css)):
+                if ref.startswith("data:"):
+                    continue
+                target = ref if ref.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(css_path), ref))
+                self.assertEqual(c.get(target)[0], 200, f"{css_path} -> {target}")
+        _, page, _ = c.get("/")
+        self.assertNotIn(b"googleapis", page)
+        self.assertNotIn(b"cdnjs", page)
+
+    def test_12_origin_behind_proxy(self):
+        c = self.login()
+        # a proxy that rewrites Host but forwards the public one is accepted...
+        headers = {"Origin": "https://asia.example.com", "X-Forwarded-Host": "asia.example.com"}
+        self.assertEqual(c.post("/api/diag/echo", {}, headers=headers)[0], 200)
+        # ...while a genuinely foreign origin is still rejected
+        self.assertEqual(c.post("/api/diag/echo", {}, headers={"Origin": "https://evil.example"})[0], 403)
+
 
 if __name__ == "__main__":
     unittest.main()

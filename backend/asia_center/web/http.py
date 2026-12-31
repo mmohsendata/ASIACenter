@@ -83,7 +83,14 @@ class Request:
         origin = self.headers.get("Origin")
         if not origin:
             return True
-        return urlsplit(origin).netloc.lower() == self.headers.get("Host", "").lower()
+        origin_host = urlsplit(origin).netloc.lower()
+        # Behind a reverse proxy / VPN gateway the Host header may be rewritten to an
+        # internal name; the original public host then arrives in X-Forwarded-Host.
+        candidates = {self.headers.get("Host", "").lower()}
+        forwarded_host = self.headers.get("X-Forwarded-Host", "")
+        if forwarded_host:
+            candidates.add(forwarded_host.split(",")[0].strip().lower())
+        return origin_host in candidates
 
 
 class Router:
